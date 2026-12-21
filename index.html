@@ -20,8 +20,8 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 
-  <link rel="stylesheet" href="style.css?v=8" />
-  <link rel="stylesheet" href="polish.css?v=8" />
+  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="polish.css?v=9" />
   <link rel="stylesheet" href="rincon.css?v=7">
 
   <style>
@@ -121,108 +121,102 @@
 </section>
 
 <!-- ════════════════════════════════════════════
-     PANTALLA 1: CANDADO (4 dígitos)
+     PANTALLA 1: LA RANITA ENAMORADA
 ════════════════════════════════════════════ -->
-<section id="lock-screen" class="screen">
-  <div class="lock-wrapper">
-    <div class="petal-ring" aria-hidden="true">
-      <span></span><span></span><span></span><span></span>
-      <span></span><span></span><span></span><span></span>
+<section id="lock-screen" class="screen" aria-labelledby="frog-title">
+  <div class="frog-game">
+    <div class="frog-top">
+      <button id="frog-back" type="button" aria-label="Volver al sobre">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg>
+      </button>
+      <div class="frog-track" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <span id="frog-count"></span>
     </div>
+    <h1 id="frog-title">La ranita <em>enamorada</em></h1>
+    <p class="frog-intro">Ayúdame a llegar a tu carta</p>
 
-    <div class="lock-card">
-      <div class="lock-icon-wrap" id="lock-icon">
-        <i class="fa-solid fa-lock" id="lock-fa"></i>
+    <svg class="frog-river" viewBox="0 0 368 218" aria-hidden="true" focusable="false">
+      <defs>
+        <path id="pad-shape" d="M0 0 20 -12C-1 -20 -37 -14 -37 0S-4 20 19 14Q45 7 34 -6Z"/>
+        <g id="lily-pad" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M-42 8c7 9 22 13 34 13M28 18q9 -2 14 -9" fill="none" stroke="var(--ripples)" stroke-width="2"/>
+          <use href="#pad-shape" y="2.8" fill="#68a574" stroke="#487e56" stroke-width="1.4"/>
+          <use href="#pad-shape" fill="#afd987" stroke="#487e56" stroke-width="1.4"/>
+          <path d="M0 0q-10 1 -24 -3M0 0q-12 3 -15 8M0 0q10 3 13 9" stroke="#80ba70" stroke-width="1.5" fill="none"/>
+        </g>
+        <g id="frog-reeds" stroke="#5a9067" stroke-width="1.3" stroke-linejoin="round" fill="#9ccc7e">
+          <path d="M0 0q-1 -17 -11 -24Q-10 -9 0 0ZM0 0Q12 -8 12 -18Q3 -13 0 0Z"/>
+          <path d="M0 0q5 -19 3 -31" fill="none" stroke-width="2"/>
+          <path d="M3 -29l-1 -8" stroke="#a0664d" stroke-width="5" stroke-linecap="round"/>
+        </g>
+        <g id="frog-flower">
+          <ellipse rx="18" ry="5" fill="#80bd79"/>
+          <g fill="#ffaec0" stroke="#c16178" stroke-width="1" stroke-linejoin="round">
+            <path d="M0 0Q-17 1 -15 -13Q-5 -12 0 0Q6 -13 15 -13Q17 1 0 0Z"/>
+            <path d="M0 0Q-13 -8 0 -21Q13 -8 0 0Z" fill="#ffdae2"/>
+            <path d="M0 1Q-14 3 -18 -6Q-7 -8 0 1Q7 -8 18 -6Q14 3 0 1Z" fill="#ffbbcb"/>
+          </g>
+          <ellipse cy="-2" rx="4" ry="2" fill="#ffda79"/>
+        </g>
+        <path id="frog-heart" d="M0 0 -9 -8C-15 -15 -6 -22 0 -15C6 -22 15 -15 9 -8Z"/>
+      </defs>
+      <path fill="var(--pond)" d="M6 150C-3 123 29 111 42 91S43 50 93 47 149 8 208 22 270 7 314 23Q365 40 350 85C341 111 375 137 351 157S326 188 278 186C251 185 233 217 172 200S94 208 63 204 14 185 6 150Z"/>
+      <g fill="none" stroke="var(--ripples)" stroke-width="2.4" stroke-linecap="round">
+        <path d="M40 103h28m-16 6h9M132 56h15m75 -14h19m-11 6h18M106 184h23m-6 6h10M211 153h13m90 10h16M174 173h13m108 -93h12M18 141h11"/>
+      </g>
+      <use href="#frog-reeds" transform="translate(72 71) scale(.88)"/>
+      <use href="#frog-reeds" transform="translate(60 76) scale(-.55 .55)"/>
+      <use href="#frog-flower" transform="translate(97 88) scale(.85)"/>
+      <use href="#frog-reeds" transform="translate(339 107) scale(-.74 .74)"/>
+      <use href="#frog-flower" transform="translate(253 179) scale(.96)"/>
+      <path d="M68 166Q97 121 146 147Q143 95 198 92Q251 74 274 129Q321 100 303 58" fill="none" stroke="var(--trail)" stroke-width="2.2" stroke-dasharray="2 7" stroke-linecap="round"/>
+      <use href="#lily-pad" x="57" y="170"/>
+      <use href="#lily-pad" transform="translate(146 147) scale(-.93 .93)"/>
+      <use href="#lily-pad" transform="translate(198 92) scale(.9)"/>
+      <use href="#lily-pad" transform="translate(274 129) scale(-.9 .9)"/>
+      <g transform="translate(303 58)">
+        <path d="M-43 0Q-44 -13 -20 -14Q-7 -27 14 -16Q41 -17 42 -4Q49 11 9 12Q-34 15 -43 0Z" fill="#c3df95" stroke="#74a772" stroke-width="1.3"/>
+        <g class="frog-letter">
+          <g id="frog-mail" stroke="#9d3151" stroke-width="1.5" stroke-linejoin="round">
+            <rect x="-27" y="-37" width="54" height="36" rx="4" fill="#ffd2de"/>
+            <path d="M-25 -3 -4 -22H4L25 -3" stroke="#e58aa1" fill="none"/>
+            <path d="M-26 -35Q-25 -37 -22 -37H22Q25 -37 26 -35L2 -16Q0 -14 -2 -16Z" fill="#ffb1c5"/>
+            <use href="#frog-heart" transform="translate(0 -12) scale(.62)" fill="#d92351" stroke="none"/>
+          </g>
+        </g>
+      </g>
+
+      <g id="frog-position">
+        <g class="frog-character" stroke="#385738" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M-14 -24C-32 -29 -34 -9 -23 -6Q-31 -1 -21 0L-8 -2H8L21 0Q31 -1 23 -6C34 -9 32 -29 14 -24Z" fill="#8dca70"/>
+          <ellipse cy="-17" rx="19" ry="16" fill="#aade81"/>
+          <ellipse cy="-13" rx="13" ry="11" fill="#fff5cb" stroke="none"/>
+          <path fill="#abe284" d="M-26 -43C-31 -61 -9 -66 -5 -54Q0 -55 5 -54C9 -66 31 -61 26 -43C38 -29 23 -19 0 -19S-38 -29 -26 -43Z"/>
+          <g class="frog-eyes" stroke="none" fill="#302a23">
+            <circle cx="-15" cy="-48" r="5.8"/><circle cx="15" cy="-48" r="5.8"/>
+            <circle cx="-16.6" cy="-50" r="1.95" fill="white"/><circle cx="13.4" cy="-50" r="1.95" fill="white"/>
+          </g>
+          <path d="M-7 -36Q0 -28 7 -36" stroke="#3d332d" fill="none" stroke-width="2.1"/>
+          <g fill="#ff998e" stroke="none"><ellipse cx="-19" cy="-35" rx="5.4" ry="3.1"/><ellipse cx="19" cy="-35" rx="5.4" ry="3.1"/></g>
+          <use href="#frog-heart" transform="translate(0 -4) scale(1.04)" fill="#f65b78" stroke="#ad3852" stroke-width="1.3"/>
+          <use class="frog-delivery" href="#frog-mail" transform="translate(0 -2) scale(.56)"/>
+          <path d="M-17 -16Q-3 -23 -7 -12Q-12 -7 -17 -11M17 -16Q3 -23 7 -12Q12 -7 17 -11" fill="#abe284"/>
+        </g>
+        <use class="frog-love" href="#frog-heart" transform="translate(28 -62) rotate(16) scale(.62)" fill="#ee5274"/>
+      </g>
+    </svg>
+
+    <div class="frog-quiz">
+      <h2 id="frog-question" tabindex="-1"></h2>
+      <div id="frog-options" role="group" aria-labelledby="frog-question"></div>
+      <button type="button" id="frog-hint" aria-expanded="false" aria-controls="frog-clue">
+        <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M9 16c0-3-4-3-4-8a7 7 0 0 1 14 0c0 5-4 5-4 8ZM9 19h6m-5 3h4"/></svg>
+        <span>Dame una pista</span>
+      </button>
+      <div class="frog-feedback" role="status">
+        <p id="frog-clue" hidden></p>
+        <p id="frog-status"></p>
       </div>
-
-      <h1 class="lock-title">Para ti,<br /><em>mi niña 💕</em></h1>
-      <p class="lock-subtitle">
-        Si me conoces de verdad… podrás abrir esto 👀<br>
-        4 recuerdos, 4 números 🔑
-      </p>
-
-      <div class="hints-panel">
-        <p class="hints-title">✦ Pistas ✦</p>
-
-        <div class="hints-grid">
-
-          <div class="hint-item">
-            <span class="hint-label">🗓️ Nuestra historia</span>
-            <p class="hint-clue">
-              ¿Cuántos meses llevamos juntos construyendo esto tan lindo? 💕
-            </p>
-          </div>
-
-          <div class="hint-item">
-            <span class="hint-label">💌 Momento especial</span>
-            <p class="hint-clue">
-              mes que te pedi pololeo" 😳
-            </p>
-          </div>
-
-          <div class="hint-item">
-            <span class="hint-label">🎂 Tu Natito</span>
-            <p class="hint-clue">
-              El día en que nació tu pololo favorito 😎
-            </p>
-          </div>
-
-          <div class="hint-item">
-            <span class="hint-label">💪 Algo que no haria natito</span>
-
-            <div class="hint-sports hint-sports-grid">
-              <span class="hint-sport-num">0️⃣ Dormir todo el día</span>
-              <span class="hint-sport-num">1️⃣ jugar tenis😵</span>
-              <span class="hint-sport-num">2️⃣ Ir al gym 💪</span>
-              <span class="hint-sport-num">3️⃣ dejar el gym 🥗</span>
-              <span class="hint-sport-num">4️⃣ No hablar contigo 😡</span>
-              <span class="hint-sport-num hint-sport-correct">5️⃣ Comer puro sano 🥗 </span>
-              <span class="hint-sport-num">6️⃣ No entrenar nunca</span>
-              <span class="hint-sport-num">7️⃣ No programar más</span>
-              <span class="hint-sport-num">8️⃣ No verte nunca</span>
-              <span class="hint-sport-num">9️⃣ No comer nada rico</span>
-            </div>
-
-            <p class="hint-clue">
-              ¿Cuál es el número de algo que JAMÁS haría? 👀
-            </p>
-          </div>
-
-        </div>
-      </div>
-
-      <div class="emoji-keypad">
-        <p class="keypad-label">
-          Cada número es un recuerdo… 💕<br>
-          piensa bien antes de tocar 👀
-        </p>
-
-        <div class="keypad-display" id="keypad-display">
-          <span class="keypad-dot" id="kd0"></span>
-          <span class="keypad-dot" id="kd1"></span>
-          <span class="keypad-dot" id="kd2"></span>
-          <span class="keypad-dot" id="kd3"></span>
-        </div>
-
-        <div class="keypad-grid">
-          <button class="key-btn" onclick="keypadPress('1')" aria-label="1">1</button>
-          <button class="key-btn" onclick="keypadPress('2')" aria-label="2">2</button>
-          <button class="key-btn" onclick="keypadPress('3')" aria-label="3">3</button>
-          <button class="key-btn" onclick="keypadPress('4')" aria-label="4">4</button>
-          <button class="key-btn" onclick="keypadPress('5')" aria-label="5">5</button>
-          <button class="key-btn" onclick="keypadPress('6')" aria-label="6">6</button>
-          <button class="key-btn" onclick="keypadPress('7')" aria-label="7">7</button>
-          <button class="key-btn" onclick="keypadPress('8')" aria-label="8">8</button>
-          <button class="key-btn" onclick="keypadPress('9')" aria-label="9">9</button>
-          <button class="key-btn key-del" onclick="keypadDelete()">⌫</button>
-          <button class="key-btn" onclick="keypadPress('0')" aria-label="0">0</button>
-          <button class="key-btn key-ok" onclick="checkPin()">✅</button>
-        </div>
-      </div>
-
-      <p role="alert" class="lock-error" id="lock-error">
-        mmm… 🤨 eso no parece de alguien que me conoce tanto
-      </p>
     </div>
   </div>
 </section>
@@ -854,14 +848,14 @@ t amooooo :3<br /><br />
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="script.js?v=8"></script>
-<script src="page-content.js?v=8"></script>
+<script src="script.js?v=9"></script>
+<script src="page-content.js?v=9"></script>
 <script src="firebase-config.js?v=7"></script>
 <script src="firebase-integration.js?v=7"></script>
 <script src="photo-upload-config.js?v=7"></script>
 <script src="photo-formats.js?v=7"></script>
 <script src="photo-upload.js?v=7"></script>
-<script src="natito-editor.js?v=8"></script>
+<script src="natito-editor.js?v=9"></script>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="tiempo.js?v=7"></script>
 <script src="rincon.js?v=7"></script>

@@ -11,14 +11,13 @@
   let loaded = false;
   const sections = [
     ['home','♡','Mi espacio'], ['welcome','✉','Bienvenida'], ['letters','♥','Cartas principales'],
-    ['pins','⌘','Claves y pistas'], ['questions','?','Preguntas Sí / No'], ['cards','❀','Cartas ocultas'],
+    ['ranita','🐸','La ranita enamorada'], ['pins','⌘','Clave de la carta'], ['questions','?','Preguntas Sí / No'], ['cards','❀','Cartas ocultas'],
     ['story','☷','Mini historia'], ['history','↕','Ordena la historia'], ['emotional','☺','Quiz emocional'],
     ['puzzle','▦','Rompecabezas'], ['moments','▧','Nuestros momentos'], ['album','▣','Álbum de fotos'],
     ['notes','✎','Cartas y notas'], ['music','♫','Canciones'], ['preview','◉','Ver pantallas'], ['backup','↓','Copia del contenido']
   ];
   const welcomeKeys = ['invitationTitle','invitationSignature','invitationHint','welcomeSecondary'];
   const letterKeys = ['finalLetterTitle','finalLetter','letterTitle','letterSubtitle','letterIntro','footerQuote'];
-  const pinKeys = ['lockTitle','lockSubtitle',...Object.keys(C.fields).filter(k => k.startsWith('hint'))];
   const allowed = () => (window.auth?.currentUser?.email || '').toLowerCase() === USERNAME_TO_EMAIL.natito;
   function node(tag, props = {}, ...children) {
     const n = document.createElement(tag);
@@ -343,7 +342,7 @@
       clearBody('Todo lo que hiciste, con tu toque.','Elige una sección. Tus cartas, notas y recuerdos siguen en su lugar.');
       if(!loaded)body.append(message('No pudimos leer los cambios guardados. Recarga antes de editar para conservarlos.','ne-error'));
       const cards=node('div',{className:'ne-home-grid'});
-      [['letters','💌','Escribir con amor','Formato, párrafos y vista previa.'],['questions','✨','Personalizar el recorrido','Preguntas, historias y sorpresas.'],['album','📷','Cuidar los recuerdos','Fotos y descripciones del álbum.'],['notes','📝','Mis cartas y notas','Crear y editar cada cartita.']].forEach(([target,icon,title,desc])=>{
+      [['letters','💌','Escribir con amor','Formato, párrafos y vista previa.'],['ranita','🐸','La ranita enamorada','Preguntas, opciones y pistas.'],['questions','✨','Personalizar el recorrido','Preguntas, historias y sorpresas.'],['album','📷','Cuidar los recuerdos','Fotos y descripciones del álbum.'],['notes','📝','Mis cartas y notas','Crear y editar cada cartita.']].forEach(([target,icon,title,desc])=>{
         const card=button('',()=>showSection(target),'ne-home-card');card.append(node('span',{className:'ne-home-icon'},icon),node('strong',{},title),message(desc));cards.append(card);
       });body.append(cards,message('Atajo: Ctrl + S o ⌘ + S para guardar. Los borradores se conservan solo en este dispositivo.'),button('Recargar contenido',async()=>{
         persistDraft();try{await load(true);await showSection('home');status('Contenido actualizado. Tus borradores se conservan.');}catch(e){status(errorText(e),true);}
@@ -351,17 +350,38 @@
     } else if(id==='welcome')textForm(welcomeKeys,'Una bienvenida para ella');
     else if(id==='letters')textForm(letterKeys,'Las cartas principales');
     else if(id==='pins'){
-      const initial={pin:data.pin,skipPin:data.skipPin,textos:Object.fromEntries(pinKeys.map(k=>[k,data.textos[k]]))};
-      formSection(id,'Claves y pistas',initial,(form,values)=>{
-        form.append(message('Son dos claves distintas: la del recorrido y la del acceso directo a la carta.'));
-        const getPin=field(form,'PIN del candado del recorrido',values.pin),getSkip=field(form,'Clave para ir directo a la carta',values.skipPin);
-        form.querySelectorAll('input').forEach(input=>{input.inputMode='numeric';input.maxLength=4;input.autocomplete='off';});
-        const getters=pinKeys.map(key=>[key,richField(form,C.fields[key][1],values.textos[key])]);
+      formSection('skipPin','Ir a mi carta',{skipPin:data.skipPin},(form,values)=>{
+        const getSkip=field(form,'Clave para ir directo a la carta',values.skipPin);
+        const input=form.querySelector('input');
+        input.inputMode='numeric';input.maxLength=4;input.autocomplete='off';
         return validate=>{
-          if(validate && (!/^\d{4}$/.test(getPin()) || !/^\d{4}$/.test(getSkip())))throw new Error('Cada clave debe tener exactamente 4 números. Se permiten ceros al inicio.');
-          return {pin:getPin(),skipPin:getSkip(),textos:Object.fromEntries(getters.map(([key,get])=>[key,get()]))};
+          if(validate && !/^\d{4}$/.test(getSkip())) throw new Error('La clave debe tener exactamente 4 números.');
+          return {skipPin:getSkip()};
         };
       },commit);
+    } else if(id==='ranita'){
+      const initial=ranita.valid(data.ranita) ? data.ranita : ranita.rounds;
+      formSection(id,'La ranita enamorada',initial,(form,values)=>{
+        form.append(message('Cada acierto es un salto. Al tocar «Dame una pista» solo aparece el texto que escribas aquí.'));
+        return listFields(form,values,(row,q)=>{
+          const question=field(row,'Pregunta',q.pregunta);
+          const clue=field(row,'Pista',q.pista,'textarea');
+          const answers=q.opciones.map((answer,i)=>field(row,'Opción '+(i+1),answer));
+          const correct=node('select');
+          answers.forEach((get,i)=>correct.append(node('option',{value:i},'Opción '+(i+1))));
+          correct.value=String(q.correcta);
+          row.append(node('label',{className:'ne-field'},node('span',{className:'ne-label'},'Respuesta correcta'),correct));
+          return validate=>{
+            const opciones=answers.map(get=>required(get().trim(),'las tres opciones',validate));
+            if (validate && new Set(opciones.map(x=>x.toLowerCase())).size!==3) throw new Error('Escribe tres opciones distintas para cada salto.');
+            return {
+              pregunta:required(question().trim(),'cada pregunta',validate),
+              pista:required(clue().trim(),'cada pista',validate),
+              opciones, correcta:Number(correct.value)
+            };
+          };
+        },{},4,true);
+      },values=>commit({ranita:values}));
     } else if(id==='questions')formSection(id,'Preguntas Sí / No',data.preguntas,(form,values)=>listFields(form,values,(row,q)=>{
       const get=field(row,'Pregunta',q.pregunta,'textarea');
       const select=node('select',{'aria-label':'Respuesta correcta'},node('option',{value:'si'},'Sí'),node('option',{value:'no'},'No'));select.value=q.respuestaCorrecta;row.append(node('label',{className:'ne-field'},node('span',{className:'ne-label'},'Respuesta correcta'),select));
@@ -395,7 +415,7 @@
     } else if(['album','notes','music'].includes(id))await manageCollection(id,token);
     else if(id==='preview'){
       clearBody('Recorre tu página','Puedes visitar cualquier pantalla. La vista previa no envía respuestas por correo.');
-      const names={'welcome-screen':'Bienvenida','lock-screen':'Candado','questions-screen':'Preguntas','memory-screen':'Memoria','sort-screen':'Ordena la historia','equiz-screen':'Quiz emocional','cards-screen':'Cartas ocultas','puzzle-screen':'Rompecabezas','story-screen':'Mini historia','final-letter-screen':'Carta final','letter-screen':'Carta principal'};
+      const names={'welcome-screen':'Bienvenida','lock-screen':'La ranita enamorada','questions-screen':'Preguntas','memory-screen':'Memoria','sort-screen':'Ordena la historia','equiz-screen':'Quiz emocional','cards-screen':'Cartas ocultas','puzzle-screen':'Rompecabezas','story-screen':'Mini historia','final-letter-screen':'Carta final','letter-screen':'Carta principal'};
       Object.entries(names).forEach(([screen,label])=>body.append(button('Ver '+label,()=>{close();window._editorPreview=true;if(screen==='questions-screen')window.reiniciarSiNo();window.goToPhase(screen);if(screen==='final-letter-screen')window.animateFinalLetter();if(screen==='letter-screen'){window.showTab('carta',document.getElementById('tab-btn-carta'));window.initScrollReveal();}},'ne-preview-link')));
     } else if(id==='backup'){
       clearBody('Una copia de tus palabras','Descarga el contenido editable y las referencias a cartas, fotos y canciones. Las fotos y la música no se incluyen como archivos.');
@@ -439,6 +459,6 @@
   window.natitoQuizNext=()=>inspectQuestion(1);
   window.openNatitoEditor=open;
   // Compatibilidad con accesos existentes y atajos desde la consola del autor.
-  Object.entries({openEditorWelcome:'welcome',openEditorTextos:'letters',openEditorFinalLetter:'letters',openEditorLetterIntro:'letters',openEditorPin:'pins',openEditorLockTexts:'pins',openEditorPreguntas:'questions',openEditorFlipCards:'cards',openEditorStory:'story',openEditorPuzzle:'puzzle',openEditorAlbum:'album',openEditorNotas:'notes',openEditorSkip:'preview'}).forEach(([name,id])=>{window[name]=()=>{open();if(allowed())showSection(id);};});
+  Object.entries({openEditorWelcome:'welcome',openEditorTextos:'letters',openEditorFinalLetter:'letters',openEditorLetterIntro:'letters',openEditorPin:'pins',openEditorLockTexts:'ranita',openEditorPreguntas:'questions',openEditorFlipCards:'cards',openEditorStory:'story',openEditorPuzzle:'puzzle',openEditorAlbum:'album',openEditorNotas:'notes',openEditorSkip:'preview'}).forEach(([name,id])=>{window[name]=()=>{open();if(allowed())showSection(id);};});
   window.addEventListener('beforeunload',event=>{persistDraft();if(busy){event.preventDefault();event.returnValue='';}});
 })();

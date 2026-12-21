@@ -16,10 +16,6 @@ button { -webkit-tap-highlight-color: transparent; }
 .pin-error { color: #a12a46; font-size: .73rem; min-height: 2.5rem; margin: .55rem 0; }
 .pin-submit { display: flex; justify-content: center; gap: 1rem; width: 100%; padding: .9rem; font-size: .85rem; }
 .pin-back { display: block; margin: .8rem auto 0; padding: .6rem; border: 0; background: transparent; color: #85616b; font-size: .73rem; }
-.keypad-grid .key-btn { font-family: var(--font-body); background: #fffcfd; border: 1px solid #edd0da; color: #88435c; font-size: 1.25rem; border-radius: 14px; box-shadow: 0 3px 6px #8e34520b; min-height: 46px; }
-.keypad-grid .key-btn:hover { background: #fbe4ec; }
-.keypad-dot { width: 13px; height: 13px; border-width: 1.5px; }
-.keypad-dot.filled { background: #c3325e; box-shadow: 0 0 0 4px #fae4eb; }
 .letter-intro p,.final-letter-text p { margin-bottom: 1em; }
 .letter-intro ul,.letter-intro ol,.final-letter-text ul,.final-letter-text ol,.dyn-card-texto ul,.dyn-card-texto ol { padding-left: 1.5em; }
 .letter-intro blockquote,.final-letter-text blockquote,.dyn-card-texto blockquote { border-left: 3px solid #e6afc0; padding-left: 1em; margin: 1em 0; }

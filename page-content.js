@@ -7,8 +7,6 @@ window.PageContent = (() => {
     invitationSignature: ['#invitation-title em', 'Segunda línea manuscrita'],
     invitationHint: ['.invitation-hint', 'Indicación bajo el sobre'],
     welcomeSecondary: ['.welcome-btn-secondary .wbtn-label', 'Acceso directo a la carta'],
-    lockTitle: ['.lock-title', 'Título del candado', 'rich'],
-    lockSubtitle: ['.lock-subtitle', 'Subtítulo del candado', 'rich'],
     finalLetterTitle: ['.final-letter-title', 'Título de la carta final'],
     finalLetter: ['.final-letter-text', 'Carta final', 'rich'],
     letterTitle: ['#tab-carta .letter-title', 'Título de la carta principal', 'rich'],
@@ -16,10 +14,6 @@ window.PageContent = (() => {
     letterIntro: ['.letter-intro', 'Carta principal', 'rich'],
     footerQuote: ['.footer-quote', 'Dedicatoria al pie', 'rich']
   };
-  document.querySelectorAll('.hint-clue').forEach((el, i) => {
-    el.dataset.editHint = i;
-    fields['hint' + i] = [`[data-edit-hint="${i}"]`, `Pista ${i + 1}`, 'rich'];
-  });
 
   const clone = value => JSON.parse(JSON.stringify(value));
   const safeURL = (value, image = false) => {
@@ -54,7 +48,7 @@ window.PageContent = (() => {
       textos[key] = el ? (type === 'rich' ? el.innerHTML : el.textContent) : '';
     });
     return {
-      textos, pin: window.CONFIG.PIN, skipPin: window.CONFIG.SKIP_PIN,
+      textos, ranita: clone(ranita.rounds), skipPin: window.CONFIG.SKIP_PIN,
       puzzleImage: window._puzzleImageUrl || 'img/enamoradito.jpg',
       preguntas: clone(window.preguntas), storyLines: clone(window.storyLines),
       historyPhrases: clone(window.historyPhrases || []), emojiQuiz: clone(window.emojiQuiz || []),
@@ -70,7 +64,7 @@ window.PageContent = (() => {
     };
   }
   function apply(data = {}) {
-    if (/^\d{4}$/.test(data.pin)) window.CONFIG.PIN = String(data.pin);
+    if (data.ranita) ranita.update(clone(data.ranita));
     if (/^\d{4}$/.test(data.skipPin)) window.CONFIG.SKIP_PIN = String(data.skipPin);
     Object.entries(fields).forEach(([key, [selector,, type]]) => {
       if (typeof data.textos?.[key] !== 'string') return;

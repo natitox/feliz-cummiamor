@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════
    script.js — Carta Romántica Digital (v3 — Email completo)
-   Tracking: intentos candado, preguntas sí/no, elige opción,
+   Tracking: intentos de la ranita, preguntas sí/no, elige opción,
    porcentaje, flujo completo
 ═══════════════════════════════════════════════════════ */
 
@@ -10,7 +10,6 @@
    CONFIGURACIÓN — EDITA AQUÍ
 ═══════════════════════════════════════ */
 const CONFIG = {
-  PIN: '7395',
   SKIP_PIN: '2603',
 
   EMAILJS_SERVICE_ID:  'service_60wzk5j',   // ← tu service ID
@@ -93,15 +92,12 @@ const state = {
 
   // ── DATOS PARA EL EMAIL ──
   answers: {
-    intentosCandado: 0,     // cuántas veces se equivocó en el candado
+    intentosCandado: 0,     // cuántas veces se equivocó en el juego de la ranita
     detalleSiNo: [],        // ['si','no','si',...] — respuesta dada en cada pregunta
     porcentajeSiNo: 0,      // resultado final del juego sí/no
     detalleElige: [],       // [{pregunta, respuesta, correcto}] por cada pregunta
     flujoCompleto: false    // true cuando llega a la carta final
   },
-
-  // Candado
-  keypadValue: '',
 
   // Sí/No
   qIndex: 0,
@@ -147,6 +143,7 @@ document.addEventListener('DOMContentLoaded', () => {
 function showScreen(id) {
   if (!document.getElementById(id)) return;
   clearTimeout(envelopeTimer);
+  ranita.cancel();
   const envelope = document.getElementById('welcome-envelope');
   envelope.classList.remove('opening');
   document.querySelector('.welcome-btn-secondary').disabled = false;
@@ -157,6 +154,7 @@ function showScreen(id) {
     target.scrollTop=0;
     window.scrollTo(0, 0);
     window.Rincon?.stage(id);
+    if (id === 'lock-screen') ranita.start();
   }
 }
 
@@ -203,76 +201,144 @@ function openEnvelope() {
   const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900;
   envelopeTimer = setTimeout(() => {
     showScreen('lock-screen');
-    document.querySelector('#lock-screen .key-btn')?.focus({preventScroll:true});
   }, delay);
 }
 
 /* ═══════════════════════════════════════
-   PANTALLA 1: CANDADO — TECLADO EMOJI
-   Tracking: cuenta cada intento fallido
+   PANTALLA 1: LA RANITA ENAMORADA
 ═══════════════════════════════════════ */
-function keypadPress(digit) {
-  if (state.unlocking || state.keypadValue.length >= 4 || !/^\d$/.test(digit)) return;
-  state.keypadValue += digit;
-  updateKeypadDisplay();
-  if (state.keypadValue.length === 4) {
-    clearTimeout(state.pinTimer);
-    state.pinTimer = setTimeout(() => { if (state.keypadValue.length === 4) checkPin(); }, 200);
+const ranita = (() => {
+  const river = document.querySelector('.frog-river');
+  const frog = document.getElementById('frog-position');
+  const title = document.getElementById('frog-question');
+  const options = document.getElementById('frog-options');
+  const hint = document.getElementById('frog-hint');
+  const clue = document.getElementById('frog-clue');
+  const status = document.getElementById('frog-status');
+  // Cuatro hojas y la orilla. Las coordenadas usan el viewBox del río.
+  const stops = [[57,170],[146,147],[198,92],[274,129],[303,58]];
+  let rounds = [
+    { pregunta:'¿Qué día empezamos a pololear?', opciones:['24 de marzo','26 de marzo','28 de marzo'], correcta:1,
+      pista:'Fue a las siete de la tarde. El día termina en seis.' },
+    { pregunta:'¿Qué tomamos cuando te fui a buscar al preu?', opciones:['Un cafecito','Un juguito','Un tecito'], correcta:0,
+      pista:'Con leche o sin leche, el olor me recuerda a esa salida contigo.' },
+    { pregunta:'¿Qué comimos ese día de noviembre que te dije «te quiero»?', opciones:['Sushi','Completos','Pizza'], correcta:2,
+      pista:'Había un vientito helado y algo rico para compartir en triángulos.' },
+    { pregunta:'¿Dónde nos dijimos «te amo» con los ojitos llorosos?', opciones:['En el cine','En la playita','En la plaza'], correcta:1,
+      pista:'Había arena y se escuchaban las olas.' }
+  ];
+  let step = 0, jumping = false, frame, timer;
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function valid(value) {
+    const text = s => typeof s === 'string' && s.trim();
+    return Array.isArray(value) && value.length === stops.length - 1 && value.every(q =>
+      text(q?.pregunta) && text(q.pista) && Array.isArray(q.opciones) && q.opciones.length === 3 &&
+      q.opciones.every(text) && Number.isInteger(q.correcta) && q.correcta >= 0 && q.correcta < 3);
   }
-}
-
-function keypadDelete() {
-  clearTimeout(state.pinTimer);
-  state.keypadValue = state.keypadValue.slice(0, -1);
-  updateKeypadDisplay();
-  const err = document.getElementById('lock-error');
-  if (err) err.classList.remove('visible');
-}
-
-function updateKeypadDisplay() {
-  for (let i = 0; i < 4; i++) {
-    const dot = document.getElementById('kd' + i);
-    if (!dot) continue;
-    dot.classList.toggle('filled', i < state.keypadValue.length);
+  function place(x, y) {
+    frog.setAttribute('transform', 'translate(' + x + ' ' + y + ')');
   }
-}
-
-function checkPin() {
-  if (state.unlocking || state.keypadValue.length !== 4) return;
-  const err = document.getElementById('lock-error');
-  if (state.keypadValue === CONFIG.PIN) {
-    unlockSuccess();
-  } else {
-    // ── TRACKING: sumar intento fallido ──
-    state.answers.intentosCandado++;
-
-    if (err) err.classList.add('visible');
-    const card = document.querySelector('.lock-card');
-    if (card) {
-      card.classList.add('shake');
-      setTimeout(() => card.classList.remove('shake'), 450);
+  function cancel() {
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+    jumping = false;
+  }
+  function render() {
+    const q = rounds[step];
+    jumping = false;
+    river.classList.remove('frog-arrived');
+    place(...stops[step]);
+    document.getElementById('frog-count').textContent = (step + 1) + ' de ' + rounds.length;
+    document.querySelectorAll('.frog-track i').forEach((bar,i) => bar.classList.toggle('filled', i <= step));
+    title.textContent = q.pregunta;
+    options.replaceChildren(...q.opciones.map((answer,i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = answer;
+      btn.onclick = () => choose(btn, i);
+      return btn;
+    }));
+    status.textContent = '';
+    clue.hidden = true;
+    clue.textContent = q.pista;
+    hint.setAttribute('aria-expanded','false');
+    hint.querySelector('span').textContent = 'Dame una pista';
+    hint.disabled = false;
+    title.focus({preventScroll:true});
+  }
+  function start() {
+    cancel();
+    step = 0;
+    state.answers.intentosCandado = 0;
+    render();
+  }
+  function jump() {
+    const [x,y] = stops[step], [toX,toY] = stops[step+1];
+    const last = step === rounds.length-1;
+    const startTime = performance.now(), duration = reduced() ? 0 : 540;
+    function move(now) {
+      const t = duration ? Math.min(1,Math.max(0,(now-startTime)/duration)) : 1;
+      const height = last ? 21 : 36;
+      place(x+(toX-x)*t, y+(toY-y)*t - 4*height*t*(1-t));
+      if (last && t > .55) river.classList.add('frog-arrived');
+      if (t < 1) { frame = requestAnimationFrame(move); return; }
+      timer = setTimeout(() => {
+        if (!last) {
+          step++;
+          render();
+          if (river.getBoundingClientRect().top < 0) river.scrollIntoView({block:'start'});
+          return;
+        }
+        showScreen('questions-screen');
+        reiniciarSiNo();
+      }, last ? 950 : 180);
     }
-    state.keypadValue = '';
-    updateKeypadDisplay();
+    frame = requestAnimationFrame(move);
   }
-}
-
-function unlockSuccess() {
-  state.unlocking = true;
-  const lockIcon = document.getElementById('lock-icon');
-  const lockFa   = document.getElementById('lock-fa');
-  const err      = document.getElementById('lock-error');
-
-  if (err)      err.classList.remove('visible');
-  if (lockFa)   lockFa.classList.replace('fa-lock', 'fa-lock-open');
-  if (lockIcon) lockIcon.classList.add('unlocking');
-
-  setTimeout(() => {
-    state.unlocking = false;
-    showScreen('questions-screen');
-    renderSiNoQuestion();
-  }, 850);
-}
+  function choose(btn, index) {
+    if (jumping || btn.disabled || !options.contains(btn)) return;
+    if (index !== rounds[step].correcta) {
+      state.answers.intentosCandado++;
+      btn.classList.add('miss');
+      btn.disabled = true;
+      status.textContent = clue.hidden ? 'Casi, mi amor. Prueba otra vez.' : '';
+      options.querySelector('button:enabled').focus({preventScroll:true});
+      return;
+    }
+    jumping = true;
+    btn.classList.add('hit');
+    for (const button of options.children) button.disabled = true;
+    hint.disabled = true;
+    clue.hidden = true;
+    hint.setAttribute('aria-expanded','false');
+    hint.querySelector('span').textContent = 'Dame una pista';
+    status.textContent = step === rounds.length-1 ? '¡Llegamos, mi amor! ♡' : '¡Eso, mi amor!';
+    jump();
+  }
+  hint.onclick = () => {
+    clue.hidden = !clue.hidden;
+    hint.setAttribute('aria-expanded', String(!clue.hidden));
+    hint.querySelector('span').textContent = clue.hidden ? 'Dame una pista' : 'Ocultar pista';
+    status.textContent = '';
+    if (!clue.hidden) clue.scrollIntoView({block:'nearest',behavior:'instant'});
+  };
+  document.getElementById('frog-back').onclick = () => {
+    showScreen('welcome-screen');
+    document.getElementById('welcome-envelope').focus({preventScroll:true});
+  };
+  return {
+    start, cancel, valid,
+    get rounds() { return rounds; },
+    update(value) {
+      if (!valid(value) || JSON.stringify(value) === JSON.stringify(rounds)) return;
+      rounds = value;
+      if (document.getElementById('lock-screen').classList.contains('active')) {
+        cancel();
+        render();
+      }
+    }
+  };
+})();
 
 /* ═══════════════════════════════════════
    PANTALLA 2: PREGUNTAS SÍ / NO
@@ -681,7 +747,7 @@ function goToLetter() {
    EMAILJS — ENVIAR TODAS LAS RESPUESTAS
    ─────────────────────────────────────
    Variables para tu template en emailjs.com:
-     {{intentos_candado}}   → intentos fallidos en el candado
+     {{intentos_candado}}   → intentos fallidos en el juego de la ranita
      {{porcentaje_sinno}}   → porcentaje del juego sí/no
      {{detalle_sinno}}      → respuesta por pregunta sí/no
      {{detalle_elige}}      → respuestas del juego elige opción
@@ -694,11 +760,11 @@ function sendAnswersByEmail() {
   // Solo enviar email para snupi
   if ((window._currentUsername || '') !== 'snupi') return;
 
-  // ── Intentos candado ──
+  // ── Intentos de la ranita ──
   const intentos    = state.answers.intentosCandado;
   const intentosTxt = intentos === 0
-    ? '¡Lo abrió al primer intento! 🎉'
-    : `Se equivocó ${intentos} vez${intentos > 1 ? 'es' : ''} antes de acertar 🔐`;
+    ? '¡Cuatro saltos sin equivocarse! 🐸'
+    : `Se equivocó ${intentos} ${intentos === 1 ? 'vez' : 'veces'} antes de llegar a la carta 🐸`;
 
   // ── Detalle preguntas sí/no ──
   const detalleRespuestas = state.answers.detalleSiNo.length > 0
@@ -890,13 +956,3 @@ function initAlbumAnimations() {
   window.Recuerdos?.refresh();
 }
 function openLightbox(el) { window.Recuerdos?.openPhoto(el); }
-
-
-// Teclado físico: no interceptar al escribir en el editor o en un diálogo.
-document.addEventListener('keydown', event => {
-  if (document.querySelector('dialog[open]') || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName) || event.target.isContentEditable) return;
-  if (!document.getElementById('lock-screen')?.classList.contains('active')) return;
-  if (/^\d$/.test(event.key)) { event.preventDefault(); keypadPress(event.key); }
-  if (event.key === 'Backspace') { event.preventDefault(); keypadDelete(); }
-  if (event.key === 'Enter') checkPin();
-});
