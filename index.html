@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Para ti, mi amor 💖</title>
 
   <link rel="icon" type="image/png" href="img/favicon.png" />
@@ -10,9 +10,7 @@
   <meta name="theme-color" content="#e63166" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Dancing+Script:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Poppins:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
@@ -22,8 +20,9 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 
-  <link rel="stylesheet" href="style.css?v=6" />
-  <link rel="stylesheet" href="polish.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="polish.css?v=7" />
+  <link rel="stylesheet" href="rincon.css?v=7">
 
   <style>
     /* ── Panel hints ── */
@@ -71,6 +70,7 @@
 <body>
 
 <!-- Botón logout (esquina superior derecha) -->
+<div id="rc-journey" role="status" hidden></div>
 <button class="logout-btn" onclick="logoutUser()">
   <i class="fa-solid fa-right-from-bracket"></i>
   <span>Salir</span>
@@ -398,6 +398,11 @@
       <div class="q-heart" aria-hidden="true">🧩</div>
       <h2 class="q-title">Arma el rompecabezas</h2>
       <p class="q-hint">Toca dos piezas para intercambiarlas</p>
+      <div class="rc-puzzle-tools">
+        <button type="button" id="rc-preview">Ver foto</button><output id="rc-count"></output>
+        <button type="button" id="rc-hint">Pista</button>
+      </div>
+      <img id="rc-guide" hidden alt="Foto del rompecabezas completo">
       <div class="puzzle-grid" id="puzzle-grid"></div>
       <p class="puzzle-msg" id="puzzle-msg"></p>
       <div id="puzzle-unlock-wrap" style="display:none;" class="mt-3">
@@ -447,7 +452,7 @@
       </div>
       <div class="final-letter-hearts" aria-hidden="true">💖 💛 🌸 💖 🌸 💛 💖</div>
       <button class="btn-romantic mt-3" onclick="goToMainLetter()">
-        <i class="fa-solid fa-envelope-open-text me-2"></i>Ver toda la carta 💌
+        <i class="fa-solid fa-heart me-2"></i>Ir a nuestro rincón
       </button>
     </div>
   </div>
@@ -458,23 +463,87 @@
 ════════════════════════════════════════════ -->
 <section id="letter-screen" class="screen">
 
-  <nav class="letter-nav">
-    <a href="#" class="nav-tab active" id="tab-btn-carta" onclick="showTab('carta', this); return false;">
-      <i class="fa-solid fa-heart me-1"></i>Carta
-    </a>
-    <a href="#" class="nav-tab" id="tab-btn-album" onclick="showTab('album', this); return false;">
-      <i class="fa-solid fa-images me-1"></i>Álbum
-    </a>
-    <a href="#" class="nav-tab" id="tab-btn-lista" onclick="showTab('lista', this); return false;">
-      <i class="fa-solid fa-book-open me-1"></i>Lista
-    </a>
-    <a href="#" class="nav-tab" id="tab-btn-panel" onclick="showTab('panel', this); return false;">
-      <i class="fa-solid fa-lock me-1"></i>Panel
-    </a>
+  <header class="rc-top">
+    <div id="rc-pair" aria-label="Ranita y Snoopy"><span aria-hidden="true">🐸</span><img src="img/foto9.jpg" alt="Snoopy"></div>
+    <button id="rc-back" data-tab="inicio" aria-label="Volver a la portada" hidden data-icon="back"></button>
+    <strong id="rc-title">Portada</strong>
+    <div class="rc-actions">
+      <button id="rc-theme" aria-label="Modo nocturno" data-icon="moon"></button>
+      <button id="rc-chat" aria-label="Chat" data-icon="chat" onclick="toggleChat()"></button>
+      <button id="rc-add" aria-label="Agregar foto" hidden data-icon="add"></button>
+    </div>
+  </header>
+  <div id="rc-alert" role="status" hidden></div>
+  <div id="tab-inicio" class="rc-page">
+    <div class="rc-cover">
+      <img id="rc-cover-img" src="img/foto8.jpg" alt="">
+      <h1>Nuestro rincón</h1>
+      <div class="rc-counter" role="timer" aria-label="Tiempo juntos">
+        <span>Llevamos juntos</span>
+        <strong id="rc-elapsed">Desde el 26 de marzo de 2026</strong>
+        <small id="rc-clock">19:00 · Valdivia</small>
+      </div>
+    </div>
+    <nav class="rc-grid" aria-label="Secciones">
+      <button data-icon="mail" data-tab="carta" id="tab-btn-carta">Mi carta</button>
+      <button data-icon="photos" data-tab="album">Nuestro álbum</button>
+      <button data-icon="pin" data-tab="mapa">Mapa de recuerdos</button>
+      <button data-icon="check" data-tab="lista">Lista de cositas</button>
+      <button data-icon="calendar" data-tab="fechas">Calendario</button>
+      <button data-icon="time" data-tab="capsula">Cápsula del tiempo</button>
+    </nav>
+  </div>
+  <div class="rc-page" id="tab-mapa" hidden>
+    <div id="rc-map" aria-label="Mapa de Valdivia"></div>
+    <div class="rc-pad">
+      <button class="rc-primary" id="rc-place-add" data-icon="pin">Agregar lugar</button>
+      <p id="rc-map-tip">Mueve el mapa y toca donde quieras guardar un recuerdo.</p>
+      <div id="rc-places"></div>
+    </div>
+  </div>
+  <div id="tab-fechas" class="rc-page rc-pad" hidden>
+    <div class="rc-feature">
+      <span data-icon="heart"></span>
+      <p>Nuestro aniversario</p>
+      <h1>26 de marzo</h1>
+      <span>Desde 2026 · Cada año</span>
+    </div>
+    <h2>Próximas fechas</h2>
+    <div id="rc-dates"></div>
+    <button class="rc-primary" id="rc-date-add" data-icon="add">Agregar fecha</button>
+    <button class="rc-simple" id="rc-export" data-icon="calendar">Añadir al calendario del iPhone</button>
+    <button class="rc-simple" id="rc-subscribe" hidden>Suscribirme a las actualizaciones</button>
+    <p class="rc-note" id="rc-how">Guarda el archivo .ics e impórtalo en Calendario. Incluye el aniversario anual y tus próximas fechas.</p>
+  </div>
+  <div id="tab-capsula" class="rc-page rc-pad" hidden>
+    <div class="rc-feature rc-sealed"><span data-icon="mail"></span>
+      <h1>Cápsula del tiempo</h1><p>Una carta para abrir cuando llegue el día.</p>
+    </div>
+    <button class="rc-primary" id="rc-letter-add" data-icon="add">Crear cápsula</button>
+    <div id="rc-letters"></div>
+  </div>
+  <div id="tab-mas" class="rc-page rc-pad" hidden>
+    <div class="rc-options">
+      <button data-tab="fechas" data-icon="calendar">Calendario</button>
+      <button data-tab="capsula" data-icon="time">Cápsula del tiempo</button>
+      <button data-tab="panel" id="tab-btn-panel" data-icon="add">Panel compartido</button>
+      <button id="rc-edit" data-icon="edit" hidden onclick="openNatitoEditor()">Editar la página</button>
+      <button id="rc-music" data-icon="music">Reproductor de música</button>
+      <button data-icon="mail" onclick="openSurprise()">Sorpresa</button>
+      <button data-icon="heart" id="rc-again">Volver a jugar</button>
+      <button data-icon="back" onclick="logoutUser()">Cerrar sesión</button>
+    </div>
+  </div>
+  <nav class="rc-bottom" aria-label="Navegación principal">
+    <button data-tab="inicio" data-icon="home" aria-current="page">Inicio</button>
+    <button data-tab="album" id="tab-btn-album" data-icon="photos">Álbum</button>
+    <button data-tab="mapa" data-icon="pin">Mapa</button>
+    <button data-tab="lista" id="tab-btn-lista" data-icon="check">Lista</button>
+    <button data-tab="mas" data-icon="more">Más</button>
   </nav>
 
   <!-- TAB: CARTA -->
-  <div class="letter-container" id="tab-carta">
+  <div class="letter-container" id="tab-carta" style="display:none;">
     <header class="letter-header">
       <div class="confetti-burst" aria-hidden="true" id="confetti-area"></div>
       <div class="header-decor" aria-hidden="true">✦ ✦ ✦</div>
@@ -545,10 +614,13 @@ t amooooo :3<br /><br />
   <!-- TAB: ÁLBUM -->
   <div class="letter-container" id="tab-album" style="display:none;">
     <header class="album-header">
-      <div class="header-decor" aria-hidden="true">✦ ✦ ✦</div>
-      <h1 class="letter-title" style="font-size:clamp(2rem,6vw,3.5rem);">Nuestro<br /><em>Álbum</em> 📸</h1>
+      <h1 class="letter-title">Nuestro <em>Álbum</em></h1>
       <p class="letter-subtitle">Cada foto guarda un pedacito de mi corazón</p>
-      <div class="header-divider"><span>💕</span></div>
+      <div class="rc-filters">
+        <button id="rc-all" aria-pressed="true">Todas</button>
+        <button id="rc-favs" data-icon="heart" aria-pressed="false">Favoritas</button>
+      </div>
+      <p id="rc-empty" hidden>Marca una foto con el corazón para guardarla aquí.</p>
     </header>
     <div class="album-container" style="max-width:900px; margin:0 auto; padding:0 1rem 4rem;">
       <div class="album-grid" id="album-grid">
@@ -745,16 +817,11 @@ t amooooo :3<br /><br />
   </form>
 </dialog>
 
-<!-- Lightbox -->
-<div id="lightbox" class="lightbox" onclick="closeLightbox()">
-  <div class="lightbox-inner" onclick="event.stopPropagation()">
-    <button class="lb-close" onclick="closeLightbox()"><i class="fa-solid fa-xmark"></i></button>
-    <button class="lb-prev" onclick="lbPrev()"><i class="fa-solid fa-chevron-left"></i></button>
-    <img id="lb-img" src="" alt="Foto" />
-    <button class="lb-next" onclick="lbNext()"><i class="fa-solid fa-chevron-right"></i></button>
-    <p class="lb-caption" id="lb-caption"></p>
-  </div>
-</div>
+<dialog id="rc-modal" aria-labelledby="rc-modal-title">
+  <div class="rc-modal-head"><h2 id="rc-modal-title"></h2><button data-icon="close" aria-label="Cerrar" onclick="this.closest('dialog').close()"></button></div>
+  <div id="rc-body"></div>
+  <p role="status" id="rc-feedback"></p>
+</dialog>
 
 <!-- Reproductor de música flotante -->
 <div id="music-player" class="music-player" style="display:none;">
@@ -762,7 +829,8 @@ t amooooo :3<br /><br />
     <div class="music-header" onclick="toggleMusicExpand()">
       <span class="music-note" id="music-note">🎵</span>
       <span class="music-title-txt">Con estás me acuerdo de tí:3</span>
-      <button class="music-toggle-btn" id="music-chevron"><i class="fa-solid fa-chevron-up"></i></button>
+      <button class="music-toggle-btn" id="music-chevron" aria-label="Mostrar u ocultar canciones"><i class="fa-solid fa-chevron-up"></i></button>
+      <button class="music-toggle-btn" id="rc-music-close" aria-label="Cerrar reproductor" data-icon="close"></button>
     </div>
     <div class="music-body" id="music-body">
       <div class="music-playlist" id="music-playlist">
@@ -801,14 +869,18 @@ t amooooo :3<br /><br />
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="script.js?v=6"></script>
-<script src="page-content.js?v=6"></script>
-<script src="firebase-config.js?v=6"></script>
-<script src="firebase-integration.js?v=6"></script>
-<script src="photo-upload-config.js?v=6"></script>
-<script src="photo-formats.js?v=6"></script>
-<script src="photo-upload.js?v=6"></script>
-<script src="natito-editor.js?v=6"></script>
+<script src="script.js?v=7"></script>
+<script src="page-content.js?v=7"></script>
+<script src="firebase-config.js?v=7"></script>
+<script src="firebase-integration.js?v=7"></script>
+<script src="photo-upload-config.js?v=7"></script>
+<script src="photo-formats.js?v=7"></script>
+<script src="photo-upload.js?v=7"></script>
+<script src="natito-editor.js?v=7"></script>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="tiempo.js?v=7"></script>
+<script src="rincon.js?v=7"></script>
+<script src="recuerdos.js?v=7"></script>
 <script>
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(registration => registration.update()).catch(()=>{});

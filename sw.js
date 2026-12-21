@@ -7,21 +7,26 @@
    - fallback a caché si no hay red
    - no interceptar llamadas a Firebase / Google APIs */
 
-const CACHE_NAME = 'cartas-nupi-v6-imgbb';
+const CACHE_NAME = 'cartas-nupi-v7-rincon';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './style.css?v=6',
-  './script.js?v=6',
-  './firebase-integration.js?v=6',
-  './natito-editor.js?v=6',
-  './page-content.js?v=6',
-  './photo-upload-config.js?v=6',
-  './photo-formats.js?v=6',
-  './photo-upload.js?v=6',
+  './style.css?v=7',
+  './script.js?v=7',
+  './firebase-integration.js?v=7',
+  './natito-editor.js?v=7',
+  './page-content.js?v=7',
+  './photo-upload-config.js?v=7',
+  './photo-formats.js?v=7',
+  './photo-upload.js?v=7',
   './photo-converter.worker.js?v=6',
-  './polish.css?v=6',
-  './firebase-config.js?v=6',
+  './polish.css?v=7',
+  './firebase-config.js?v=7',
+  './rincon.css?v=7','./tiempo.js?v=7','./rincon.js?v=7','./recuerdos.js?v=7',
+  './vendor/leaflet/leaflet.js','./vendor/leaflet/leaflet.css',
+  './vendor/fonts/caveat-latin-wght-normal.woff2',
+  './vendor/fonts/playfair-display-latin-wght-normal.woff2',
+  './vendor/fonts/playfair-display-latin-wght-italic.woff2',
   './login.html',
   './manifest.json'
 ];

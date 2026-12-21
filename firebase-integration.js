@@ -60,6 +60,7 @@ auth.onAuthStateChanged(async user => {
   if (nameEl) nameEl.textContent = window._currentUsername;
 
   initPrivatePanel();
+  window.Recuerdos?.connect(user);
 
   /* ──────────────────────────────────────────────
      CARGA DE CONTENIDO EDITABLE PARA AMBOS USUARIOS
@@ -477,11 +478,11 @@ function showQuizFinal() {
     `;
   }
 
-  setTimeout(() => {
-    if (typeof showScreen === 'function') {
-      showScreen('cards-screen');
-    }
-  }, 2500);
+  if(finalEl) {
+    const more=document.createElement('button');
+    more.className='btn-romantic';more.textContent='Ver mis cartas';
+    more.onclick=()=>showScreen('cards-screen');finalEl.append(more);
+  }
 }
 
 window.initEmotionalQuiz = initEmotionalQuiz;
@@ -562,13 +563,7 @@ window.loadDynamicAlbum = async function () {
       snap = await db.collection('fotos').get();
     }
 
-    if (snap.empty) {
-      const empty = document.createElement('div');
-      empty.className = 'album-empty';
-      empty.textContent = 'Aún no hay fotitos nuevas en el álbum 🌸';
-      grid.appendChild(empty);
-      return;
-    }
+    if (snap.empty) { window.Recuerdos?.refresh(); return; }
 
     const docs = snap.docs.slice().sort((a, b) => {
       const ad = a.data()?.fecha?.toMillis ? a.data().fecha.toMillis() : 0;
@@ -584,6 +579,7 @@ window.loadDynamicAlbum = async function () {
       if (!url) return;
 
       const item = document.createElement('div');
+      item.dataset.photoId='foto-'+doc.id;
       item.className = 'album-item dynamic-album-item revealed';
       item.dataset.caption = descripcion;
       item.onclick = function () {
@@ -776,6 +772,8 @@ function injectChatUI() {
     </div>
   </div>`;
   document.body.insertAdjacentHTML('beforeend', html);
+  const badge=document.getElementById('chat-badge');
+  if(document.body.classList.contains('rc-home')) document.getElementById('rc-chat').append(badge);
 }
 
 function getChatParticipants() {
@@ -1133,6 +1131,7 @@ function buildListaItem(item) {
       <i class="fa-solid fa-xmark"></i>
     </button>`;
 
+  if(item.completed && window.Recuerdos) window.Recuerdos.decorateTask(wrap,item);
   return wrap;
 }
 
@@ -1170,6 +1169,7 @@ window.addListaItem = async function() {
 /* Toggle completado */
 window.toggleListaItem = async function(id, completed) {
   const itemEl = document.querySelector(`.lista-item[data-id="${id}"]`);
+  const title=itemEl?.querySelector('.lista-item-text')?.textContent||'';
   if (itemEl) {
     itemEl.classList.toggle('lista-item-done', completed);
     itemEl.classList.add('lista-item-toggling');
@@ -1180,6 +1180,7 @@ window.toggleListaItem = async function(id, completed) {
       completed,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
+    if(completed && window.Rincon?.current()==='lista')window.Recuerdos?.offer(id,title);
   } catch (err) {
     console.error('toggleListaItem error:', err);
     showListaStatus('Error al actualizar 😔', 'error');

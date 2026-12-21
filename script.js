@@ -155,7 +155,9 @@ function showScreen(id) {
   const target = document.getElementById(id);
   if (target) {
     target.classList.add('active');
+    target.scrollTop=0;
     window.scrollTo(0, 0);
+    window.Rincon?.stage(id);
   }
 }
 
@@ -164,7 +166,7 @@ window.goToPhase = function(screenId) {
   if (screenId === 'memory-screen' && typeof initMemoryGame === 'function') initMemoryGame();
   if (screenId === 'sort-screen'   && typeof initSortGame    === 'function') initSortGame();
   if (screenId === 'equiz-screen'  && typeof initEmotionalQuiz === 'function') initEmotionalQuiz();
-   if (screenId === 'puzzle-screen') initPuzzle();  // ← agrega esto si no está
+  if (screenId === 'puzzle-screen') initPuzzle();
   showScreen(screenId);
 };
 
@@ -478,12 +480,42 @@ function initPuzzle() {
 
   const size  = 5;
   state.puzzlePieces   = Array.from({ length: size * size }, (_, i) => i);
-  shuffleArray(state.puzzlePieces);
+  do { shuffleArray(state.puzzlePieces); }
+  while (state.puzzlePieces.every((value, i) => value === i));
   state.puzzleSelected = null;
   state.puzzleSolved   = false;
   state.puzzleSize     = size;
   document.getElementById('puzzle-unlock-wrap').style.display = 'none';
-  document.getElementById('puzzle-msg').textContent = '';
+  const msg=document.getElementById('puzzle-msg');
+  msg.textContent = ''; msg.classList.remove('puzzle-msg-show');
+  const guide=document.getElementById('rc-guide');
+  const preview=document.getElementById('rc-preview');
+  const hint=document.getElementById('rc-hint');
+  guide.hidden=true;grid.hidden=false;
+  hint.disabled=false;preview.textContent='Ver foto';
+  guide.onload=()=>{
+    grid.style.aspectRatio=guide.naturalWidth+'/'+guide.naturalHeight;
+    grid.style.maxWidth=guide.style.maxWidth=Math.min(445,480*guide.naturalWidth/guide.naturalHeight)+'px';
+  };
+  guide.onerror=()=>{
+    if(guide.getAttribute('src')!=='img/enamoradito.jpg'){
+      window._puzzleImageUrl='img/enamoradito.jpg';
+      guide.src=window._puzzleImageUrl;
+      renderPuzzle(size);
+    }
+  };
+  guide.src=window._puzzleImageUrl || 'img/enamoradito.jpg';
+  preview.onclick=()=>{
+    guide.hidden=!guide.hidden;grid.hidden=!guide.hidden;
+    preview.textContent=guide.hidden?'Ver foto':'Volver al juego';
+    hint.disabled=!guide.hidden||state.puzzleSolved;
+  };
+  hint.onclick=()=>{
+    const i=state.puzzlePieces.findIndex((v,k)=>v!==k);
+    if(i<0)return;
+    state.puzzleSelected=state.puzzlePieces.indexOf(i);
+    handlePuzzleClick(i);
+  };
   renderPuzzle(size);
 }
 
@@ -498,18 +530,17 @@ function renderPuzzle(size) {
   const grid = document.getElementById('puzzle-grid');
   if (!grid) return;
 
-  const available = Math.min(grid.parentElement.clientWidth - 40, window.innerWidth - 64);
-  const cellPx = Math.min(89, Math.floor((available - (size - 1) * 2) / size));
-  grid.innerHTML = '';
-  grid.style.display = 'grid';
-  grid.style.gridTemplateColumns = `repeat(${size}, ${cellPx}px)`;
-  grid.style.width  = (cellPx * size) + 'px';
-  grid.style.margin = '0 auto';
-  grid.style.gap    = '2px';
+  grid.replaceChildren();
+  grid.style.gridTemplateRows='repeat('+size+', minmax(0, 1fr))';
+  const correct = state.puzzlePieces.filter((value,i)=>value===i).length;
+  document.getElementById('rc-count').textContent=correct+' / '+(size*size)+' bien';
 
   state.puzzlePieces.forEach((pieceIndex, position) => {
-    const cell = document.createElement('div');
-    cell.className = 'puzzle-cell';
+    const cell = document.createElement('button');
+    cell.type='button';
+    cell.className = 'puzzle-cell'+(position===pieceIndex?' rc-correct':'');
+    cell.setAttribute('aria-label','Pieza '+(position+1)+(position===pieceIndex?', en su lugar':''));
+    cell.setAttribute('aria-pressed','false');
     cell.dataset.position = position;
 
     const row    = Math.floor(pieceIndex / size);
@@ -517,8 +548,8 @@ function renderPuzzle(size) {
     const bgPosX = size === 1 ? 0 : (col / (size - 1)) * 100;
     const bgPosY = size === 1 ? 0 : (row / (size - 1)) * 100;
 
-    cell.style.width               = cellPx + 'px';
-   cell.style.height              = cellPx + 'px';
+    cell.style.aspectRatio='auto';
+    cell.style.height='100%';
    cell.style.backgroundImage = `url(${JSON.stringify(window._puzzleImageUrl || 'img/enamoradito.jpg')})`;
    cell.style.backgroundSize      = `${size * 100}% ${size * 100}%`;
    cell.style.backgroundRepeat    = 'no-repeat';
@@ -537,9 +568,11 @@ function handlePuzzleClick(position) {
   if (state.puzzleSelected === null) {
     state.puzzleSelected = position;
     cells[position].classList.add('puzzle-selected');
+    cells[position].setAttribute('aria-pressed','true');
   } else {
     if (state.puzzleSelected === position) {
       cells[position].classList.remove('puzzle-selected');
+      cells[position].setAttribute('aria-pressed','false');
       state.puzzleSelected = null;
       return;
     }
@@ -562,10 +595,10 @@ function checkPuzzleSolved() {
   const msgEl = document.getElementById('puzzle-msg');
   if (msgEl) { msgEl.textContent = 'Si llegaste hasta aquí significa que me amas muxo :3 💖'; msgEl.classList.add('puzzle-msg-show'); }
 
-  setTimeout(() => {
-    const unlockWrap = document.getElementById('puzzle-unlock-wrap');
-    if (unlockWrap) unlockWrap.style.display = 'block';
-  }, 1200);
+  const unlockWrap = document.getElementById('puzzle-unlock-wrap');
+  document.getElementById('rc-hint').disabled=true;
+  unlockWrap.style.display = 'block';
+  requestAnimationFrame(()=>unlockWrap.scrollIntoView({block:'nearest'}));
 }
 
 /* ═══════════════════════════════════════
@@ -636,14 +669,12 @@ function animateFinalLetter() {
 
 function goToMainLetter() {
   showScreen('letter-screen');
-  showMusicControls();
-  setTimeout(() => { launchConfetti(); initScrollReveal(); }, 500);
+  window.Rincon.show('inicio');
 }
 
 function goToLetter() {
   showScreen('letter-screen');
-  showMusicControls();
-  setTimeout(() => { launchConfetti(); initScrollReveal(); playRandomSong(); }, 500);
+  window.Rincon.show('carta');
 }
 
 /* ═══════════════════════════════════════
@@ -797,7 +828,11 @@ function playSong(index) {
   if (mp3path) {
     if (wrapper) wrapper.style.display = 'none';
     if (iframe)  iframe.src = '';
-    if (audioEl) { audioEl.src = mp3path; audioEl.style.display = 'block'; audioEl.play().catch(() => {}); }
+    if (audioEl) {
+      if(audioEl.getAttribute('src')!==mp3path) audioEl.src=mp3path;
+      audioEl.style.display='block';
+      audioEl.play().catch(()=>{if(audioEl.paused)syncAudioIcon(false);});
+    }
   } else {
     if (audioEl) { audioEl.pause(); audioEl.style.display = 'none'; }
     if (wrapper && iframe) { wrapper.style.display = 'block'; iframe.src = `https://www.youtube.com/embed/${ids[index]}?autoplay=1&enablejsapi=1`; }
@@ -827,24 +862,17 @@ function nextSong() { playSong((state.currentSong + 1) % CONFIG.YOUTUBE_IDS.leng
 function prevSong() { playSong((state.currentSong - 1 + CONFIG.YOUTUBE_IDS.length) % CONFIG.YOUTUBE_IDS.length); }
 function playRandomSong() { setTimeout(() => playSong(Math.floor(Math.random() * CONFIG.YOUTUBE_IDS.length)), 800); }
 
-/* ═══════════════════════════════════════
-   TABS (carta / álbum)
-═══════════════════════════════════════ */
-function showTab(tabId, el) {
-  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
-  if (el) el.classList.add('active');
-
-  const carta = document.getElementById('tab-carta');
-  const album = document.getElementById('tab-album');
-
-  if (tabId === 'album') {
-    if (carta) carta.style.display = 'none';
-    if (album) { album.style.display = 'block'; setTimeout(() => initAlbumAnimations(), 60); }
-  } else {
-    if (album) album.style.display = 'none';
-    if (carta) carta.style.display = 'block';
-  }
+function syncAudioIcon(playing) {
+  state.isPlaying=playing;
+  const cls=document.getElementById('play-icon')?.classList;
+  cls?.toggle('fa-pause',playing);cls?.toggle('fa-play',!playing);
 }
+const songPlayer=document.getElementById('mp3-player');
+songPlayer?.addEventListener('play',()=>syncAudioIcon(true));
+songPlayer?.addEventListener('pause',()=>syncAudioIcon(false));
+songPlayer?.addEventListener('ended',nextSong);
+
+function showTab(tabId) { window.Rincon.show(tabId); }
 
 /* ═══════════════════════════════════════
    TOAST NOTIFICACIÓN
@@ -857,92 +885,11 @@ function showToast(msg) {
   new bootstrap.Toast(toastEl, { delay: 3500 }).show();
 }
 
-/* ═══════════════════════════════════════
-   ÁLBUM: LIGHTBOX
-═══════════════════════════════════════ */
-let lightboxImages = [];
-let lightboxIndex  = 0;
-
 function initAlbumAnimations() {
-  lightboxImages = Array.from(document.querySelectorAll('.album-item'));
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry, i) => {
-      if (entry.isIntersecting) { setTimeout(() => entry.target.classList.add('revealed'), i * 60); observer.unobserve(entry.target); }
-    });
-  }, { threshold: 0.1 });
-  lightboxImages.forEach(item => observer.observe(item));
+  document.querySelectorAll('#album-grid .album-item').forEach(item=>item.classList.add('revealed'));
+  window.Recuerdos?.refresh();
 }
-
-function openLightbox(el) {
-  const lb  = document.getElementById('lightbox');
-  const img = document.getElementById('lb-img');
-  const cap = document.getElementById('lb-caption');
-  if (!lb) return;
-
-  lightboxImages = Array.from(document.querySelectorAll('.album-item'));
-  lightboxIndex  = lightboxImages.indexOf(el);
-  img.src = el.querySelector('img')?.src || '';
-  if (cap) cap.textContent = el.dataset.caption || '';
-  lb.classList.add('open');
-  document.body.style.overflow = 'hidden';
-}
-
-function closeLightbox() {
-  const lb = document.getElementById('lightbox');
-  if (lb) lb.classList.remove('open');
-  document.body.style.overflow = '';
-}
-
-function lbPrev() { lightboxIndex = (lightboxIndex - 1 + lightboxImages.length) % lightboxImages.length; lbShow(lightboxIndex); }
-function lbNext() { lightboxIndex = (lightboxIndex + 1) % lightboxImages.length; lbShow(lightboxIndex); }
-
-function lbShow(i) {
-  const el  = lightboxImages[i];
-  const img = document.getElementById('lb-img');
-  const cap = document.getElementById('lb-caption');
-  if (!el || !img) return;
-  img.style.opacity = '0';
-  setTimeout(() => {
-    img.src = el.querySelector('img')?.src || '';
-    if (cap) cap.textContent = el.dataset.caption || '';
-    img.style.opacity    = '1';
-    img.style.transition = 'opacity .3s';
-  }, 150);
-}
-
-document.addEventListener('keydown', (e) => {
-  const lb = document.getElementById('lightbox');
-  if (!lb?.classList.contains('open')) return;
-  if (e.key === 'ArrowLeft')  lbPrev();
-  if (e.key === 'ArrowRight') lbNext();
-  if (e.key === 'Escape')     closeLightbox();
-});
-
-
-/* ═══════════════════════════════════════
-   TABS EXTENDIDO — soporte para panel + lista
-═══════════════════════════════════════ */
-(function patchShowTab() {
-  window.showTab = function(tabId, el) {
-    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
-    if (el) el.classList.add('active');
-    const carta = document.getElementById('tab-carta');
-    const album = document.getElementById('tab-album');
-    const panel = document.getElementById('tab-panel');
-    const lista = document.getElementById('tab-lista');
-    [carta, album, panel, lista].forEach(t => { if (t) t.style.display = 'none'; });
-    if (tabId === 'album') {
-      if (album) { album.style.display = 'block'; setTimeout(() => initAlbumAnimations(), 60); }
-    } else if (tabId === 'panel') {
-      if (panel) panel.style.display = 'block';
-    } else if (tabId === 'lista') {
-      if (lista) lista.style.display = 'block';
-      if (typeof window.loadLista === 'function') window.loadLista();
-    } else {
-      if (carta) carta.style.display = 'block';
-    }
-  };
-})();
+function openLightbox(el) { window.Recuerdos?.openPhoto(el); }
 
 
 // Teclado físico: no interceptar al escribir en el editor o en un diálogo.
