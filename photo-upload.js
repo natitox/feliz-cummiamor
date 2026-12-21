@@ -238,6 +238,7 @@
         resetSelection(true); status('¡Tu foto ya está en el álbum! 🌸', 'ok');
         // No confundir un fallo al refrescar con un fallo al guardar.
         try { await window.loadDynamicAlbum?.(); } catch (_) {}
+        window.Recuerdos?.uploaded(job.docId);
       }
     } catch (error) {
       if (run === generation) status(errorMessage(error));
