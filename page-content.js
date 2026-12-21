@@ -3,13 +3,10 @@
 // Una sola fuente de contenido para el editor y para las dos cuentas.
 window.PageContent = (() => {
   const fields = {
-    welcomeTitle: ['.welcome-title', 'Título de bienvenida', 'rich'],
-    welcomeHint: ['.welcome-hint', 'Texto bajo el título'],
-    welcomePrimary: ['.welcome-btn-primary .wbtn-label', 'Botón del recorrido'],
-    welcomePrimarySub: ['.welcome-btn-primary .wbtn-sub', 'Descripción del recorrido'],
-    welcomeSecondary: ['.welcome-btn-secondary .wbtn-label', 'Botón de acceso directo'],
-    welcomeSecondarySub: ['.welcome-btn-secondary .wbtn-sub', 'Descripción del acceso directo'],
-    welcomeNote: ['.welcome-note', 'Nota de bienvenida', 'rich'],
+    invitationTitle: ['#invitation-title span', 'Primera línea de la dedicatoria'],
+    invitationSignature: ['#invitation-title em', 'Segunda línea manuscrita'],
+    invitationHint: ['.invitation-hint', 'Indicación bajo el sobre'],
+    welcomeSecondary: ['.welcome-btn-secondary .wbtn-label', 'Acceso directo a la carta'],
     lockTitle: ['.lock-title', 'Título del candado', 'rich'],
     lockSubtitle: ['.lock-subtitle', 'Subtítulo del candado', 'rich'],
     finalLetterTitle: ['.final-letter-title', 'Título de la carta final'],

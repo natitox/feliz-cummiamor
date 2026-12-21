@@ -117,123 +117,102 @@ body::before {
 /* ══════════════════════════════════════════
    BIENVENIDA — SOBRE
 ══════════════════════════════════════════ */
+#welcome-screen {
+  background: var(--rc-bg, #fff6f7);
+  padding: calc(24px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));
+}
+body:has(#welcome-screen.active) :is(#particles-container,.logout-btn,#chat-float-btn,#surprise-float-btn,.natito-edit-trigger) {
+  display: none !important;
+}
 .welcome-wrapper {
+  width: min(100%, 470px);
+  margin: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.2rem;
-  z-index: 2;
   text-align: center;
+  overflow-wrap: anywhere;
+  color: var(--rc-ink);
 }
-
-.welcome-title {
-  font-family: var(--font-display);
-  font-size: clamp(1.8rem, 5vw, 2.6rem);
-  color: var(--rose-600);
-  line-height: 1.2;
+#invitation-title {
+  margin: 0 0 clamp(54px, 17.5vw, 80px);
+  font: 500 clamp(2.45rem, 13.1vw, 3.65rem)/1.16 var(--font-display);
+  letter-spacing: -.04em;
+  color: #59102c;
 }
-
-.welcome-title em {
-  font-family: var(--font-script);
-  font-size: 1.1em;
-  color: var(--rose-500);
-  font-style: italic;
+.rc-night #invitation-title { color: var(--rc-ink); }
+#invitation-title em {
+  display: block;
+  margin-top: .12em;
+  font: 600 clamp(2.35rem, 12.6vw, 3.55rem)/1.04 var(--font-script);
+  letter-spacing: -.015em;
+  color: var(--rc-rose);
 }
-
-.welcome-hint {
-  font-family: var(--font-elegant);
-  color: var(--text-mid);
-  font-style: italic;
-  font-size: 1rem;
-  opacity: .7;
-}
-
-.welcome-envelope {
-  cursor: pointer;
-  position: relative;
-  width: 180px;
-  height: 120px;
-  filter: drop-shadow(0 8px 28px rgba(198,40,100,.35));
-  animation: envFloat 3s ease-in-out infinite;
-  transition: transform .2s;
-}
-
-.welcome-envelope:hover { transform: scale(1.05); }
-.welcome-envelope.opening { animation: none; }
-
-@keyframes envFloat {
-  0%,100% { transform: translateY(0); }
-  50%      { transform: translateY(-10px); }
-}
-
-.envelope-back {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(160deg, var(--rose-200), var(--rose-300));
-  border-radius: 6px;
-  box-shadow: 0 4px 20px rgba(198,40,100,.2);
-}
-
-.envelope-flap {
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 0;
-  border-left: 90px solid transparent;
-  border-right: 90px solid transparent;
-  border-top: 66px solid var(--rose-400);
-  transform-origin: top center;
-  transition: transform .55s cubic-bezier(.4,0,.2,1);
-  z-index: 3;
-}
-
-.envelope-flap.open { transform: rotateX(180deg) translateY(-2px); }
-
-.envelope-front-left {
-  position: absolute;
-  bottom: 0; left: 0;
-  width: 0; height: 0;
-  border-bottom: 60px solid var(--rose-300);
-  border-right: 90px solid transparent;
-  z-index: 2;
-}
-
-.envelope-front-right {
-  position: absolute;
-  bottom: 0; right: 0;
-  width: 0; height: 0;
-  border-bottom: 60px solid var(--rose-300);
-  border-left: 90px solid transparent;
-  z-index: 2;
-}
-
-.envelope-front-bottom {
-  position: absolute;
-  bottom: 0; left: 0; right: 0;
-  height: 0;
-  border-left: 90px solid transparent;
-  border-right: 90px solid transparent;
-  border-bottom: 72px solid var(--rose-400);
-  z-index: 2;
-}
-
-.envelope-body {
-  position: absolute;
-  inset: 0;
-  display: flex;
+.welcome-wrapper button {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  z-index: 4;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 12px;
+  cursor: pointer;
+  color: inherit;
+  touch-action: manipulation;
 }
-
-.envelope-letter {
-  font-size: 2.2rem;
-  transition: transform .4s ease, opacity .4s ease;
+#welcome-envelope {
+  flex-direction: column;
+  gap: 1.25rem;
+  font: 600 clamp(.93rem, 4.65vw, 1.16rem)/1.5 var(--font-body);
+  letter-spacing: -.02em;
+  color: var(--rc-rose);
+}
+.invitation-envelope {
   display: block;
+  width: clamp(142px, 47vw, 212px);
+  height: auto;
+  overflow: visible;
+  transition: transform .2s ease;
 }
-
-.envelope-letter.rise {
-  transform: translateY(-55px) scale(1.4);
-  opacity: 0;
+.invitation-seal {
+  transform-origin: 92px 60px;
+  animation: letter-beat 2s ease-in-out infinite;
+}
+@keyframes letter-beat {
+  0%, 36%, 100% { transform: scale(1); }
+  12% { transform: scale(1.1); }
+  20% { transform: scale(1.025); }
+  27% { transform: scale(1.065); }
+}
+/* La solapa pasa detrás del papel al terminar la primera mitad del giro. */
+.invitation-flap, .invitation-lid { transform-origin: 92px 1px; }
+.invitation-lid { transform: scaleY(0); }
+.opening .invitation-seal { animation: none; opacity: 0; transition: opacity .15s; }
+.opening .invitation-flap { transform: scaleY(0); transition: transform .21s ease-in .09s; }
+.opening .invitation-lid { transform: scaleY(-1); transition: transform .21s ease-out .3s; }
+.opening .invitation-letter { transform: translateY(-53px); transition: transform .34s ease-out .42s; }
+.opening .invitation-hint { opacity: 0; transition: opacity .2s; }
+.welcome-btn-secondary {
+  gap: .6rem;
+  margin-top: clamp(1.7rem, 6.3svh, 4rem);
+  font: 500 clamp(.97rem, 4.1vw, 1.08rem)/1.45 var(--font-body);
+}
+.welcome-btn-secondary svg { flex: none; }
+.welcome-wrapper button:focus-visible { outline: 2px solid var(--rc-rose); outline-offset: 6px; }
+#welcome-envelope.opening { outline: none; }
+@media (hover: hover) {
+  #welcome-envelope:not(.opening):hover .invitation-envelope { transform: translateY(-4px); }
+  .welcome-btn-secondary:hover { color: var(--rc-rose); }
+}
+@media (max-height: 540px) {
+  #welcome-screen { padding-block: 14px; }
+  #invitation-title { font-size: 2rem; margin-bottom: 48px; }
+  #invitation-title em { font-size: 2.05rem; }
+  .invitation-envelope { width: 136px; }
+  #welcome-envelope { gap: .75rem; }
+  .welcome-btn-secondary { margin-top: .75rem; }
 }
 
 /* ══════════════════════════════════════════
@@ -3205,74 +3184,4 @@ textarea:focus {
   height: 1px;
   background: linear-gradient(90deg, transparent, #e63166 20%, #e63166 80%, transparent);
   border-radius: 1px;
-}
-
-/* ════════════════════════════════════════════
-   PANTALLA BIENVENIDA — botones rediseñados
-════════════════════════════════════════════ */
-.welcome-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  width: 100%;
-  max-width: 320px;
-}
-.welcome-btn-primary,
-.welcome-btn-secondary {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  width: 100%;
-  padding: 0.9rem 1.2rem;
-  border: none;
-  border-radius: 16px;
-  cursor: pointer;
-  text-align: left;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
-}
-.welcome-btn-primary {
-  background: linear-gradient(135deg, #e63166, #c0185a);
-  box-shadow: 0 8px 28px rgba(198,40,100,0.38);
-  color: #fff;
-}
-.welcome-btn-primary:hover {
-  transform: translateY(-2px) scale(1.02);
-  box-shadow: 0 12px 36px rgba(198,40,100,0.48);
-  filter: brightness(1.06);
-}
-.welcome-btn-secondary {
-  background: rgba(255,255,255,0.72);
-  border: 1.5px solid rgba(230,49,102,0.22);
-  color: #b03060;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.06);
-  backdrop-filter: blur(6px);
-}
-.welcome-btn-secondary:hover {
-  transform: translateY(-2px) scale(1.02);
-  background: rgba(255,255,255,0.9);
-  border-color: rgba(230,49,102,0.4);
-}
-.wbtn-icon {
-  width: 42px; height: 42px; min-width: 42px;
-  border-radius: 12px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 1.1rem; flex-shrink: 0;
-}
-.welcome-btn-primary .wbtn-icon { background: rgba(255,255,255,0.2); color: #fff; }
-.welcome-btn-secondary .wbtn-icon { background: rgba(230,49,102,0.1); color: #e63166; }
-.wbtn-content { display: flex; flex-direction: column; gap: 0.1rem; }
-.wbtn-label {
-  font-family: 'Poppins', sans-serif;
-  font-size: 0.92rem; font-weight: 600; line-height: 1.2;
-}
-.wbtn-sub {
-  font-family: 'Poppins', sans-serif;
-  font-size: 0.72rem; opacity: 0.72; font-weight: 400;
-}
-.welcome-btn-primary .wbtn-sub { color: rgba(255,255,255,0.85); }
-.welcome-note {
-  font-family: 'Poppins', sans-serif;
-  font-size: 0.72rem; color: #b09090;
-  display: flex; align-items: center; gap: 0.35rem;
-  margin-top: 0.2rem; opacity: 0.7;
 }

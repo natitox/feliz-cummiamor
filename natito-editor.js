@@ -16,7 +16,7 @@
     ['puzzle','▦','Rompecabezas'], ['moments','▧','Nuestros momentos'], ['album','▣','Álbum de fotos'],
     ['notes','✎','Cartas y notas'], ['music','♫','Canciones'], ['preview','◉','Ver pantallas'], ['backup','↓','Copia del contenido']
   ];
-  const welcomeKeys = ['welcomeTitle','welcomeHint','welcomePrimary','welcomePrimarySub','welcomeSecondary','welcomeSecondarySub','welcomeNote'];
+  const welcomeKeys = ['invitationTitle','invitationSignature','invitationHint','welcomeSecondary'];
   const letterKeys = ['finalLetterTitle','finalLetter','letterTitle','letterSubtitle','letterIntro','footerQuote'];
   const pinKeys = ['lockTitle','lockSubtitle',...Object.keys(C.fields).filter(k => k.startsWith('hint'))];
   const allowed = () => (window.auth?.currentUser?.email || '').toLowerCase() === USERNAME_TO_EMAIL.natito;

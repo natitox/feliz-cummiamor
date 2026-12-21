@@ -3,22 +3,6 @@
 :where(button,a,input,textarea,select,[tabindex],[contenteditable]):focus-visible { outline: 3px solid #b92457; outline-offset: 4px; }
 :where(input,textarea,select) { font: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
-.welcome-wrapper { width: min(100%, 490px); gap: 1.15rem; padding: 2rem 1rem; margin: auto; }
-#welcome-screen { align-items: flex-start; padding: 3rem 1rem 2rem; }
-.welcome-envelope { margin: .7rem 0 1.3rem; flex-shrink: 0; }
-.welcome-title { line-height: 1.28; }
-.welcome-hint { opacity: .9; margin: 0 0 .4rem; }
-.welcome-actions { max-width: 365px; gap: .8rem; }
-.welcome-btn-primary,.welcome-btn-secondary { min-height: 82px; padding: 1rem 1.1rem; border-radius: 19px; gap: .85rem; }
-.welcome-btn-primary { background: linear-gradient(120deg,#ce335e,#b8234c); box-shadow: 0 7px 22px #b32a4f25; }
-.welcome-btn-secondary { background: #fffaf8c9; color: #7a3854; box-shadow: 0 3px 10px #a13e5010; border: 1px solid #dbabb8; }
-.welcome-btn-primary:hover,.welcome-btn-secondary:hover { transform: translateY(-2px); filter: none; box-shadow: 0 9px 24px #b32a4f25; }
-.wbtn-content { flex: 1; gap: .3rem; min-width: 0; }
-.wbtn-label { font-size: .91rem; font-weight: 500; }
-.wbtn-sub { font-size: .7rem; line-height: 1.55; opacity: 1; }
-.wbtn-arrow { font-size: 1.25rem; opacity: .8; }
-.wbtn-icon { font-size: 1.3rem; width: 42px; height: 46px; border-radius: 13px; }
-.welcome-note { color: #82515f; opacity: .85; font-size: .69rem; justify-content: center; flex-wrap: wrap; }
 .love-dialog { width: min(440px,calc(100% - 2rem)); margin: auto; border: 1px solid #f0ced7; border-radius: 30px; background: #fffaf8; color: #3d1a28; padding: 2.4rem 2rem 1.6rem; box-shadow: 0 24px 100px #57162940; text-align: center; max-height: calc(100dvh - 2rem); }
 .love-dialog::backdrop,.ne-dialog::backdrop { background: #34162387; backdrop-filter: blur(5px); }
 .dialog-close { position: absolute; top: 12px; right: 14px; width: 38px; height: 38px; border: 0; border-radius: 50%; color: #845363; background: transparent; font-size: 1.7rem; }
@@ -139,9 +123,6 @@ button { -webkit-tap-highlight-color: transparent; }
   .ne-photo-picker { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }
 @media (max-width: 380px) {
-  .welcome-wrapper { padding-inline: 0; }
-  .wbtn-label { font-size: .8rem; }
-  .wbtn-sub { font-size: .64rem; }
   .love-dialog { padding: 2rem 1.3rem 1rem; }
   .ne-home-grid { grid-template-columns: 1fr; }
 }

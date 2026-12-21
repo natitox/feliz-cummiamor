@@ -20,8 +20,8 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 
-  <link rel="stylesheet" href="style.css?v=7" />
-  <link rel="stylesheet" href="polish.css?v=7" />
+  <link rel="stylesheet" href="style.css?v=8" />
+  <link rel="stylesheet" href="polish.css?v=8" />
   <link rel="stylesheet" href="rincon.css?v=7">
 
   <style>
@@ -82,56 +82,41 @@
 <!-- ════════════════════════════════════════════
      PANTALLA 0: BIENVENIDA
 ════════════════════════════════════════════ -->
-<section id="welcome-screen" class="screen active">
+<section id="welcome-screen" class="screen active" aria-labelledby="invitation-title">
   <div class="welcome-wrapper">
+    <h1 id="invitation-title"><span>Para usted,</span> <em>mi vida linda</em></h1>
 
-    <!-- Sobre animado -->
-    <div class="welcome-envelope" id="welcome-envelope" role="button" tabindex="0" aria-label="Abrir el sobre y comenzar" onclick="openEnvelope()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openEnvelope();}">
-      <div class="envelope-back"></div>
-      <div class="envelope-flap" id="envelope-flap"></div>
-      <div class="envelope-body">
-        <div class="envelope-letter" id="envelope-letter"><span>💌</span></div>
-      </div>
-      <div class="envelope-front-left"></div>
-      <div class="envelope-front-right"></div>
-      <div class="envelope-front-bottom"></div>
-    </div>
+    <button type="button" id="welcome-envelope" onclick="openEnvelope()" aria-controls="lock-screen">
+      <svg class="invitation-envelope" viewBox="0 0 184 114" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="paper-pink" x2="0" y2="1">
+            <stop stop-color="#ffb1c8"/><stop offset="1" stop-color="#ffd5df"/>
+          </linearGradient>
+          <path id="invitation-fold" d="M3 5Q5 1 11 1H173Q179 1 181 5L98 62Q92 66 86 62Z"/>
+          <path id="invitation-heart" d="M92 80 74 62C63 50 80 35 92 48C104 35 121 50 110 62Z"/>
+        </defs>
+        <g stroke="#7e173d" stroke-width="1.65" stroke-linejoin="round">
+          <use href="#invitation-fold" fill="#ffc3d5" class="invitation-lid"/>
+          <rect x="1" y="1" width="182" height="112" rx="10" fill="#f898b2"/>
+          <g class="invitation-letter">
+            <rect x="12" y="8" width="160" height="95" rx="6" fill="#fffaf8"/>
+            <path d="M47 27H137M47 39H118" stroke="#f4afc3" stroke-linecap="round" stroke-width="3"/>
+          </g>
+          <path d="M3 5 92 64 181 5Q183 7 183 11V103Q183 113 173 113H11Q1 113 1 103V11Q1 7 3 5Z" fill="url(#paper-pink)"/>
+          <path d="M4 110 75 53M180 110 109 53" stroke="#ec819f" fill="none"/>
+          <use href="#invitation-fold" fill="url(#paper-pink)" class="invitation-flap"/>
+        </g>
+        <use class="invitation-seal" href="#invitation-heart" fill="#cc224e"/>
+      </svg>
+      <span class="invitation-hint">Toca el corazón para empezar</span>
+    </button>
 
-    <!-- Título -->
-    <h2 class="welcome-title">Página dedicada<br/><em>para usted mi vida linda</em> 💕</h2>
-    <p class="welcome-hint">Toca el sobre para abrir</p>
-
-    <!-- Botones principales -->
-    <div class="welcome-actions">
-
-      <!-- Botón primario: empezar quiz -->
-      <button class="welcome-btn-primary" onclick="openEnvelope()">
-        <span class="wbtn-icon" aria-hidden="true">💌</span>
-        <span class="wbtn-content">
-          <span class="wbtn-label">Empezar nuestra historia</span>
-          <span class="wbtn-sub">Un pequeño recorrido hecho para ti 💖</span>
-        </span>
-        <span class="wbtn-arrow" aria-hidden="true">→</span>
-      </button>
-
-      <!-- Botón secundario: saltar quiz -->
-      <button class="welcome-btn-secondary" onclick="skipToLetter()">
-        <span class="wbtn-icon" aria-hidden="true">🗝️</span>
-        <span class="wbtn-content">
-          <span class="wbtn-label">Ir a mi carta</span>
-          <span class="wbtn-sub">Entrar con nuestra clave 💌</span>
-        </span>
-        <span class="wbtn-arrow" aria-hidden="true">→</span>
-      </button>
-
-    </div>
-
-    <!-- Nota pequeña discreta -->
-    <p class="welcome-note">
-      <i class="fa-solid fa-circle-info"></i>
-      En la carta está la nueva clave 🤨
-    </p>
-
+    <button type="button" class="welcome-btn-secondary" onclick="skipToLetter()" aria-haspopup="dialog" aria-controls="skip-pin-dialog">
+      <svg viewBox="0 0 28 20" width="27" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true">
+        <circle cx="7.5" cy="9" r="5.8"/><path d="M13.5 9H26M24 9v4M20 9v3"/>
+      </svg>
+      <span class="wbtn-label">Ir a mi carta</span>
+    </button>
   </div>
 </section>
 
@@ -869,14 +854,14 @@ t amooooo :3<br /><br />
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="script.js?v=7"></script>
-<script src="page-content.js?v=7"></script>
+<script src="script.js?v=8"></script>
+<script src="page-content.js?v=8"></script>
 <script src="firebase-config.js?v=7"></script>
 <script src="firebase-integration.js?v=7"></script>
 <script src="photo-upload-config.js?v=7"></script>
 <script src="photo-formats.js?v=7"></script>
 <script src="photo-upload.js?v=7"></script>
-<script src="natito-editor.js?v=7"></script>
+<script src="natito-editor.js?v=8"></script>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="tiempo.js?v=7"></script>
 <script src="rincon.js?v=7"></script>

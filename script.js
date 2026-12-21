@@ -146,11 +146,10 @@ document.addEventListener('DOMContentLoaded', () => {
 ═══════════════════════════════════════ */
 function showScreen(id) {
   if (!document.getElementById(id)) return;
-  if (id === 'welcome-screen') {
-    document.getElementById('welcome-envelope')?.classList.remove('opening');
-    document.getElementById('envelope-flap')?.classList.remove('open');
-    document.getElementById('envelope-letter')?.classList.remove('rise');
-  }
+  clearTimeout(envelopeTimer);
+  const envelope = document.getElementById('welcome-envelope');
+  envelope.classList.remove('opening');
+  document.querySelector('.welcome-btn-secondary').disabled = false;
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   const target = document.getElementById(id);
   if (target) {
@@ -193,18 +192,19 @@ function createParticles() {
 /* ═══════════════════════════════════════
    PANTALLA 0: SOBRE DE BIENVENIDA
 ═══════════════════════════════════════ */
+let envelopeTimer;
 function openEnvelope() {
-  window._editorPreview = false;
   const envelope = document.getElementById('welcome-envelope');
-  const flap     = document.getElementById('envelope-flap');
-  const letter   = document.getElementById('envelope-letter');
-  if (!envelope || envelope.classList.contains('opening')) return;
-
+  if (!document.getElementById('welcome-screen').classList.contains('active') ||
+      envelope.classList.contains('opening')) return;
+  window._editorPreview = false;
   envelope.classList.add('opening');
-  if (flap)   flap.classList.add('open');
-  if (letter) letter.classList.add('rise');
-
-  setTimeout(() => showScreen('lock-screen'), 900);
+  document.querySelector('.welcome-btn-secondary').disabled = true;
+  const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900;
+  envelopeTimer = setTimeout(() => {
+    showScreen('lock-screen');
+    document.querySelector('#lock-screen .key-btn')?.focus({preventScroll:true});
+  }, delay);
 }
 
 /* ═══════════════════════════════════════
