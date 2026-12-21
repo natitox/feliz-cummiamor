@@ -1,0 +1,75 @@
+// Integrar dentro del match /databases/{database}/documents existente.
+// Configurar rincon_config/pareja desde la consola con los dos UID.
+// No debe existir una regla general que autorice las colecciones rincon_*.
+function nombreRincon() {
+  let pareja = get(/databases/$(database)/documents/rincon_config/pareja).data;
+  return request.auth.uid == pareja.natito ? 'natito' :
+    request.auth.uid == pareja.snupi ? 'snupi' : '';
+}
+function esPareja() {
+  return request.auth != null && nombreRincon() != '';
+}
+function textoRincon(value, maxLength) {
+  return value is string && value.size() > 0 && value.size() <= maxLength;
+}
+function fechaRincon(d) {
+  return d is string && d.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}');
+}
+match /rincon_config/{id} { allow read, write: if false; }
+match /rincon_subs/{id} { allow read, write: if false; }
+match /rincon_likes/{id} {
+  allow read: if esPareja();
+  allow create: if esPareja()
+    && request.resource.data.keys().hasOnly(['photo','by'])
+    && request.resource.data.by == nombreRincon()
+    && textoRincon(request.resource.data.photo, 200)
+    && id == request.resource.data.photo + '_' + nombreRincon();
+  allow delete: if esPareja() && resource.data.by == nombreRincon();
+}
+match /rincon_comments/{id} {
+  allow read: if esPareja();
+  allow create: if esPareja()
+    && request.resource.data.keys().hasOnly(['photo','text','by','at'])
+    && request.resource.data.by == nombreRincon() && request.resource.data.at == request.time
+    && textoRincon(request.resource.data.photo, 200) && textoRincon(request.resource.data.text, 500);
+  allow delete: if esPareja() && resource.data.by == nombreRincon();
+}
+match /rincon_places/{id} {
+  allow read, delete: if esPareja();
+  allow create, update: if esPareja()
+    && request.resource.data.keys().hasOnly(['title','date','note','photo','lat','lng'])
+    && textoRincon(request.resource.data.title,90) && fechaRincon(request.resource.data.date)
+    && textoRincon(request.resource.data.note,1500) && request.resource.data.photo is string
+    && request.resource.data.lat is number && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
+    && request.resource.data.lng is number && request.resource.data.lng >= -180 && request.resource.data.lng <= 180;
+}
+match /rincon_tasks/{id} {
+  allow read, delete: if esPareja();
+  allow create, update: if esPareja()
+    && request.resource.data.keys().hasOnly(['title','date','note','photo'])
+    && textoRincon(request.resource.data.title,120) && fechaRincon(request.resource.data.date)
+    && textoRincon(request.resource.data.note,800) && textoRincon(request.resource.data.photo,200);
+}
+match /rincon_dates/{id} {
+  allow read, delete: if esPareja();
+  allow create, update: if esPareja()
+    && request.resource.data.keys().hasOnly(['title','date','annual'])
+    && textoRincon(request.resource.data.title,90) && fechaRincon(request.resource.data.date)
+    && request.resource.data.annual is bool;
+}
+match /rincon_capsules/{id} {
+  allow read: if esPareja();
+  allow create: if esPareja()
+    && request.resource.data.keys().hasOnly(['title','by','unlock'])
+    && request.resource.data.by == nombreRincon() && textoRincon(request.resource.data.title,90)
+    && request.resource.data.unlock is timestamp && request.resource.data.unlock > request.time
+    && existsAfter(/databases/$(database)/documents/rincon_capsules/$(id)/private/message);
+  match /private/message {
+    allow create: if esPareja()
+      && request.resource.data.keys().hasOnly(['text']) && textoRincon(request.resource.data.text,5000)
+      && !exists(/databases/$(database)/documents/rincon_capsules/$(id))
+      && getAfter(/databases/$(database)/documents/rincon_capsules/$(id)).data.by == nombreRincon();
+    allow get: if esPareja()
+      && request.time >= get(/databases/$(database)/documents/rincon_capsules/$(id)).data.unlock;
+  }
+}

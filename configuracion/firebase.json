@@ -1,0 +1,11 @@
+{
+  "functions": [
+    {
+      "source": "calendario",
+      "codebase": "rincon-calendario",
+      "predeploy": [
+        "node \"$RESOURCE_DIR/prepare.cjs\""
+      ]
+    }
+  ]
+}
