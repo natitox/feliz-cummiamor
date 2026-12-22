@@ -245,6 +245,7 @@
       if (signal.aborted) throw new DOMException('Operación cancelada.', 'AbortError');
       phase = 'save'; refreshControls(); progress(null, 'Agregando tu foto al álbum…');
       await saveAlbum(job.uploaded, user, author); removePending(job.uploaded);
+      window.Avisos?.event('fotos',job.docId);
       if (run === generation) {
         resetSelection(true); status('¡Tu foto ya está en el álbum! 🌸', 'ok');
         // No confundir un fallo al refrescar con un fallo al guardar.

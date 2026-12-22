@@ -402,7 +402,10 @@
       };
     },async values=>{
       if(id)await collectionSave(name,id,original,values);
-      else await window.db.collection(name).add({...values,fecha:firebase.firestore.FieldValue.serverTimestamp(),autor:window._currentUsername});
+      else {
+        const ref=await window.db.collection(name).add({...values,fecha:firebase.firestore.FieldValue.serverTimestamp(),autor:window._currentUsername});
+        if(kind==='notes')window.Avisos?.event('cartas',ref.id);
+      }
       await ({album:window.loadDynamicAlbum,notes:window.loadDynamicCartas,music:window.loadDynamicMusica}[kind])();
     });
     const back=button('← Volver a la lista',()=>showSection(kind),'ne-text-button');body.insertBefore(back,body.firstChild);

@@ -7,28 +7,28 @@
    - fallback a caché si no hay red
    - no interceptar llamadas a Firebase / Google APIs */
 
-const CACHE_NAME = 'cartas-nupi-v11-portada';
+const CACHE_NAME = 'cartas-nupi-v12-avisos';
 const CORE_ASSETS = [
   './',
   './index.html',
   './style.css?v=10',
   './script.js?v=9',
-  './firebase-integration.js?v=11',
-  './natito-editor.js?v=11',
+  './firebase-integration.js?v=12',
+  './natito-editor.js?v=12',
   './page-content.js?v=11',
   './photo-upload-config.js?v=7',
   './photo-formats.js?v=7',
-  './photo-upload.js?v=11',
+  './photo-upload.js?v=12',
   './photo-converter.worker.js?v=6',
   './polish.css?v=11',
   './firebase-config.js?v=7',
-  './rincon.css?v=11','./tiempo.js?v=7','./rincon.js?v=11','./recuerdos.js?v=11',
+  './rincon.css?v=12','./tiempo.js?v=7','./rincon.js?v=12','./recuerdos.js?v=12',
   './vendor/leaflet/leaflet.js','./vendor/leaflet/leaflet.css',
   './vendor/fonts/caveat-latin-wght-normal.woff2',
   './vendor/fonts/playfair-display-latin-wght-normal.woff2',
   './vendor/fonts/playfair-display-latin-wght-italic.woff2',
   './login.html',
-  './manifest.json'
+  './avisos.js?v=12','./ranita-vaquera.webp','./manifest.json'
 ];
 
 self.addEventListener('install', event => {
@@ -101,42 +101,39 @@ self.addEventListener('message', event => {
     return;
   }
 
-  if (data.type !== 'CHAT_NOTIFY') return;
-
-  const title = data.title || '💬 Nuevo mensaje';
-  const options = {
-    body: data.body || 'Tienes un mensaje nuevo 💖',
-    icon: data.icon || './img/favicon.png',
-    badge: data.badge || './img/favicon.png',
-    tag: data.tag || 'chat-message',
-    renotify: true,
-    data: {
-      url: data.url || './index.html#chat',
-      chat: true
-    },
-    vibrate: [160, 80, 160]
-  };
-
-  event.waitUntil(self.registration.showNotification(title, options));
 });
 
-self.addEventListener('notificationclick', event => {
+const textosAviso = {
+  chat:'Tienes un mensaje nuevo 💬',
+  cartas:'Te escribieron una carta 💌',
+  fotos:'Hay una foto nueva en el álbum 📷',
+  favoritos:'Una foto recibió un corazón ❤️',
+  capsulas:'Ya puedes abrir una cápsula del tiempo ⏳',
+  aniversario:'¡Hoy cumplimos otro mes juntos! 💕',
+  prueba:'Ya puedes recibir notificaciones en este dispositivo 💌'
+};
+self.addEventListener('push',event=>{
+  let kind;
+  try{kind=event.data.json().kind;}catch{}
+  if(!Object.hasOwn(textosAviso,kind))kind='inicio';
+  event.waitUntil(self.registration.showNotification('Nuestro rincón',{
+    body:textosAviso[kind]||'Tienes novedades en nuestro rincón.',
+    icon:'./img/favicon.png',tag:'rincon-'+kind,data:{kind}
+  }));
+});
+self.addEventListener('notificationclick',event=>{
   event.notification.close();
-  const url = event.notification.data?.url || './index.html#chat';
-
-  event.waitUntil((async () => {
-    const clientsList = await clients.matchAll({ type: 'window', includeUncontrolled: true });
-
-    for (const client of clientsList) {
-      if ('focus' in client) {
-        await client.focus();
-        client.postMessage({ type: 'OPEN_CHAT' });
-        return;
-      }
-    }
-
-    if (clients.openWindow) {
-      await clients.openWindow(url);
-    }
+  const id=event.notification.data;
+  const kind=Object.hasOwn(textosAviso,id?.kind)?id.kind:id?.chat?'chat':'inicio';
+  event.waitUntil((async()=>{
+    const target=new URL('./index.html',self.registration.scope);
+    target.hash='aviso-'+kind;
+    const list=await self.clients.matchAll({type:'window'});
+    const existing=list.find(c=>c.url.startsWith(self.registration.scope)&&
+      ['index.html',''].includes(new URL(c.url).pathname.split('/').pop()));
+    if(existing){
+      await existing.focus();
+      existing.postMessage({type:'RINCON_OPEN',kind});
+    }else await self.clients.openWindow(target.href);
   })());
 });

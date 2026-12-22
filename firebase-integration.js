@@ -88,6 +88,7 @@ auth.onAuthStateChanged(async user => {
 
   // Chat para ambos usuarios
   initChat();
+  window.Avisos?.start();
 });
 
 /* ════════════════════════════════════════════
@@ -660,9 +661,13 @@ window.loadDynamicMusica=async function(){
 /* ════════════════════════════════════════════
    7. PANEL: ENVIAR CARTA / UPLOAD FOTO / MÚSICA
 ════════════════════════════════════════════ */
-window.saveSharedLetter=(titulo,contenido)=>db.collection('cartas').add({
-  titulo,contenido,fecha:firebase.firestore.FieldValue.serverTimestamp(),autor:window._currentUsername
-});
+window.saveSharedLetter=async(titulo,contenido)=>{
+  const ref=await db.collection('cartas').add({
+    titulo,contenido,fecha:firebase.firestore.FieldValue.serverTimestamp(),autor:window._currentUsername
+  });
+  window.Avisos?.event('cartas',ref.id);
+  return ref;
+};
 window.createCarta=async function(){
   const btn=document.getElementById('create-carta-btn');
   const tituloEl=document.getElementById('carta-titulo-input');
@@ -728,6 +733,7 @@ function showCartaStatus(msg,type){
    8. LOGOUT
 ════════════════════════════════════════════ */
 window.logoutUser=async function(){
+  await window.Avisos?.logout();
   await auth.signOut();sessionStorage.clear();window.location.href='login.html';
 };
 
@@ -741,18 +747,16 @@ function formatDate(date){
    Colección: support_chat
    Campos: from, to, text, createdAt, read
    Además:
-   - notificaciones web locales para natito
+   - avisos opcionales para ambos dispositivos
    - apertura del chat desde service worker
 ════════════════════════════════════════════ */
 let chatOpen = false;
 let chatUnsubscribe = null;
 let chatNewCount = 0;
-let chatLastNotifiedId = null;
+window.openRinconChat=()=>{if(!chatOpen)window.toggleChat();};
 
 function initChat() {
   injectChatUI();
-  bindChatNotificationBridge();
-  maybeEnableNatitoNotifications();
   listenChatMessages();
 }
 
@@ -839,13 +843,14 @@ window.sendChatMessage = async function() {
   const to = from === 'natito' ? 'snupi' : 'natito';
 
   try {
-    await db.collection('support_chat').add({
+    const ref=await db.collection('support_chat').add({
       from,
       to,
       text,
       createdAt: firebase.firestore.FieldValue.serverTimestamp(),
       read: false
     });
+    window.Avisos?.event('chat',ref.id);
   } catch (err) {
     console.error('Error enviando mensaje:', err);
     showToast('No se pudo enviar el mensaje 💔');
@@ -897,7 +902,6 @@ function listenChatMessages() {
         markMessagesRead();
       }
 
-      maybeNotifyNatito(unread);
     }, err => console.warn('listenChatMessages error:', err));
 }
 
@@ -924,68 +928,6 @@ function updateChatBadge() {
     badge.style.display = 'flex';
   } else {
     badge.style.display = 'none';
-  }
-}
-
-function bindChatNotificationBridge() {
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.addEventListener('message', event => {
-      if (event.data?.type === 'OPEN_CHAT') {
-        const widget = document.getElementById('chat-widget');
-        if (!widget) return;
-        if (!chatOpen) window.toggleChat();
-        window.location.hash = 'chat';
-      }
-    });
-  }
-
-  if (window.location.hash === '#chat') {
-    setTimeout(() => {
-      const widget = document.getElementById('chat-widget');
-      if (widget && !chatOpen) window.toggleChat();
-    }, 350);
-  }
-}
-
-function maybeEnableNatitoNotifications() {
-  if (!isNatitoUser()) return;
-  if (!('Notification' in window)) return;
-  if (Notification.permission === 'default') {
-    setTimeout(() => {
-      Notification.requestPermission().catch(() => {});
-    }, 1200);
-  }
-}
-
-async function maybeNotifyNatito(unreadDocs) {
-  if (!isNatitoUser()) return;
-  if (!Array.isArray(unreadDocs) || !unreadDocs.length) return;
-  if (!document.hidden) return;
-  if (!('Notification' in window) || Notification.permission !== 'granted') return;
-
-  const newest = unreadDocs[unreadDocs.length - 1];
-  if (!newest || newest.id === chatLastNotifiedId) return;
-
-  const data = newest.data() || {};
-  chatLastNotifiedId = newest.id;
-
-  const payload = {
-    type: 'CHAT_NOTIFY',
-    title: '💬 Mensaje de snupi',
-    body: (data.text || 'Tienes un mensaje nuevo 💖').slice(0, 120),
-    url: './index.html#chat',
-    tag: 'chat-snupi'
-  };
-
-  try {
-    const registration = await navigator.serviceWorker.getRegistration();
-    if (registration?.active) {
-      registration.active.postMessage(payload);
-    } else {
-      new Notification(payload.title, { body: payload.body });
-    }
-  } catch (err) {
-    console.warn('No se pudo mostrar notificación:', err);
   }
 }
 

@@ -22,7 +22,7 @@
 
   <link rel="stylesheet" href="style.css?v=10" />
   <link rel="stylesheet" href="polish.css?v=11" />
-  <link rel="stylesheet" href="rincon.css?v=11">
+  <link rel="stylesheet" href="rincon.css?v=12">
 
   <style>
     /* ── Panel hints ── */
@@ -459,7 +459,7 @@
 <section id="letter-screen" class="screen">
 
   <header class="rc-top">
-    <div id="rc-pair" aria-label="Ranita y Snoopy"><span aria-hidden="true">🐸</span><img src="img/foto9.jpg" alt="Snoopy"></div>
+    <div id="rc-pair" aria-label="Ranita y Snoopy"><span aria-hidden="true" class="rc-frog-pic"></span><img src="img/foto9.jpg" alt="Snoopy"></div>
     <button id="rc-back" data-tab="inicio" aria-label="Volver a la portada" hidden data-icon="back"></button>
     <strong id="rc-title">Portada</strong>
     <div class="rc-actions" data-editor-slot>
@@ -472,9 +472,7 @@
   <div id="tab-inicio" class="rc-page">
     <div class="rc-cover">
       <img id="rc-cover-img" src="img/foto8.jpg" alt="">
-      <button id="rc-rotate" type="button" aria-label="Pausar fotos de portada" hidden>
-        <svg class="rc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
-      </button>
+      <button id="rc-rotate" type="button" aria-label="Pausar fotos de portada" hidden></button>
       <h1>Nuestro rincón</h1>
       <div class="rc-counter" role="timer" aria-label="Tiempo juntos">
         <span>Llevamos juntos</span>
@@ -536,6 +534,7 @@
     <div class="rc-options">
       <button data-tab="fechas" data-icon="calendar">Calendario</button>
       <button data-tab="capsula" data-icon="time">Cápsula del tiempo</button>
+      <button id="rc-avisos" data-icon="bell">Notificaciones</button>
       <button data-tab="panel" id="tab-btn-panel" data-icon="add">Panel compartido</button>
       <button id="rc-edit" data-icon="edit" hidden onclick="openNatitoEditor()">Editar la página</button>
       <button id="rc-music" data-icon="music">Reproductor de música</button>
@@ -883,15 +882,16 @@ t amooooo :3<br /><br />
 <script src="script.js?v=9"></script>
 <script src="page-content.js?v=11"></script>
 <script src="firebase-config.js?v=7"></script>
-<script src="firebase-integration.js?v=11"></script>
+<script src="firebase-integration.js?v=12"></script>
 <script src="photo-upload-config.js?v=7"></script>
 <script src="photo-formats.js?v=7"></script>
-<script src="photo-upload.js?v=11"></script>
-<script src="natito-editor.js?v=11"></script>
+<script src="photo-upload.js?v=12"></script>
+<script src="natito-editor.js?v=12"></script>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="tiempo.js?v=7"></script>
-<script src="rincon.js?v=11"></script>
-<script src="recuerdos.js?v=11"></script>
+<script src="rincon.js?v=12"></script>
+<script src="recuerdos.js?v=12"></script>
+<script src="avisos.js?v=12"></script>
 <script>
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(registration => registration.update()).catch(()=>{});

@@ -55,8 +55,9 @@
 .rc-cover img,.rc-cover:after {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;object-position:50% 47%}
 .rc-cover:after {content:'';background:linear-gradient(180deg,#19050e70,transparent 33%,#1f081721 43%,#280719be 83%,#320919eb);z-index:-1}
 .rc-cover h1 {font:600 italic clamp(1.8rem,7vw,2.45rem) var(--font-display);letter-spacing:-.04em;margin:0;align-self:flex-start}
-#rc-rotate {position:absolute;right:10px;top:8px;border:none;border-radius:50%;width:44px;height:44px;display:grid;place-items:center;background:#26061766;color:white}
-#rc-rotate svg {width:19px;height:19px;stroke-width:3.3}
+#rc-rotate {position:absolute;inset:0;z-index:1;border:none;padding:0;width:100%;height:100%;background:transparent;-webkit-tap-highlight-color:transparent}
+#rc-rotate:focus-visible {outline:3px solid white;outline-offset:-6px}
+#rc-rotate:focus-visible:after {content:attr(aria-label);position:absolute;top:14px;right:14px;color:white;background:#260617c9;padding:6px 12px;border-radius:18px;font-size:.85rem}
 #final-letter-screen .final-letter-body {background:var(--rc-soft);border-color:var(--rc-stroke)}
 #final-letter-screen .final-letter-title {color:var(--rc-wine)}
 #final-letter-screen .final-letter-text {overflow-wrap:anywhere;color:var(--rc-ink)}
@@ -100,9 +101,24 @@
 .rc-post:hover {border-color:var(--rc-rose)}
 .rc-post strong {display:block;overflow-wrap:anywhere;font:600 1.35rem/1.28 var(--font-display);letter-spacing:-.025em;color:var(--rc-wine);margin:12px 0 6px}
 .rc-post-meta {font:500 .75rem/1.4 var(--font-body);display:flex;gap:9px;align-items:center;color:var(--rc-muted);overflow-wrap:anywhere}
-.rc-post-meta span {display:inline-flex;align-items:center;gap:6px;background:var(--rc-soft);color:var(--rc-wine);border-radius:20px;padding:5px 10px}
+.rc-post-meta .rc-by {display:inline-flex;align-items:center;gap:6px;background:var(--rc-soft);color:var(--rc-wine);border-radius:20px;padding:5px 10px}
 .rc-post-meta .rc-icon {width:15px;height:15px;stroke:var(--rc-rose);fill:var(--rc-rose)}
-.rc-post time {margin-left:auto}
+#rc-pair .rc-frog-pic,.rc-by .rc-frog-pic {background:white url('ranita-vaquera.webp') center 54% / 144% auto no-repeat}
+.rc-by .rc-snupi-pic {background:#f2bec8 url('img/foto9.jpg') center 35% / cover no-repeat}
+.rc-post-meta .rc-by {margin-left:auto;padding:2px 2px 2px 10px;white-space:nowrap}
+.rc-by>span {border-radius:50%;height:27px;width:27px}
+.rc-letter-wrap {position:relative;min-width:0}
+.rc-letter-wrap .rc-post {display:block;width:100%;height:100%;padding-bottom:12px}
+.rc-letter-wrap .rc-post-link {padding-right:70px;min-height:30px}
+.rc-letter-wrap .rc-post-link svg {display:none}
+.rc-letter-heart {display:flex;align-items:center;justify-content:center;gap:6px;min-width:56px;min-height:44px;border:none;background:none;color:var(--rc-muted);border-radius:20px;font-size:.85rem}
+.rc-letter-wrap .rc-letter-heart {position:absolute;right:8px;bottom:6px}
+.rc-letter-heart .rc-icon {width:22px;height:22px;transition:transform .18s}
+.rc-letter-heart[aria-pressed="true"] {color:var(--rc-rose)}
+.rc-letter-heart[aria-pressed="true"] svg {fill:currentColor}
+.rc-letter-heart:active .rc-icon {transform:scale(1.16)}
+.rc-letter-info {display:flex;align-items:center;justify-content:space-between;flex-direction:row-reverse}
+.rc-letter-info .rc-post-meta {display:flex;flex:1;margin-left:6px}
 .rc-post-preview {display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font:400 .9rem/1.65 var(--font-body)}
 .rc-post-link {display:flex;align-items:center;justify-content:space-between;margin-top:14px;color:var(--rc-rose);font:600 1.25rem/1.2 var(--font-script)}
 .rc-post-link svg {width:18px;height:18px;transform:rotate(180deg)}
@@ -249,3 +265,15 @@
 .rc-night :is(.letter-body,.lista-notebook,.lista-item,.panel-section,.question-card,.final-letter-card,.lock-card,.flip-card-back,.flip-card-front,.dyn-card,.lista-filter-btn,.lista-input,.panel-input,.sort-item,.equiz-opt,.story-card,.chat-widget) {background:var(--rc-paper)!important;color:var(--rc-ink)!important;border-color:var(--rc-stroke)!important}
 .rc-night :is(.letter-title,.letter-title em,.letter-subtitle,.letter-intro,.letter-intro p,.footer-quote,.lista-title,.lista-title em,.lista-header,.lista-item-text,.lista-item-meta,.lista-counter,.panel-section-title,.panel-hint,.panel-field-label,.q-title,.q-hint,.q-counter,.puzzle-msg,.welcome-title,.welcome-hint,.final-letter-title,.final-letter-text,.fc-back-title,.fc-back-text,.fc-front-title,.sort-text,.story-line,.lock-title,.lock-subtitle,.chat-header-title,.moment-caption,.dyn-card-texto) {color:var(--rc-ink)!important}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+#rc-modal .rc-push .rc-note {font-size:.87rem;color:var(--rc-muted);line-height:1.6;margin:7px 0 15px}
+.rc-push-list {margin:0 0 18px;border:1px solid var(--rc-stroke);padding:0 14px;background:var(--rc-bg);border-radius:18px;min-width:0}
+#rc-modal .rc-push-row {min-height:56px;display:flex;gap:12px;align-items:center;font-size:.9rem;padding:8px 0;cursor:pointer;margin:0}
+.rc-push-row+.rc-push-row {border-top:1px solid var(--rc-stroke)}
+.rc-push-row .rc-icon {color:var(--rc-rose);flex:none;width:21px}
+.rc-push-row input {appearance:none;-webkit-appearance:none;display:block;flex:none;cursor:pointer;position:relative;margin:0 0 0 auto;width:44px;height:26px;background:var(--rc-muted);border:0;border-radius:30px}
+.rc-push-row input:after {content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;background:white;box-shadow:0 1px 3px #40091a30;border-radius:50%;transition:transform .18s}
+.rc-push-row input:checked {background:var(--rc-rose)}
+.rc-push-row input:checked:after {transform:translateX(18px)}
+.rc-push-status {color:var(--rc-wine);line-height:1.45;font-size:.85rem;text-align:center;margin:10px 0 0}
+@media(max-width:350px){#rc-modal .rc-push-row {font-size:.8rem;gap:7px}.rc-push-list {padding-inline:9px}}

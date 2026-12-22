@@ -27,7 +27,8 @@ window.Recuerdos = (() => {
         data[key]=snap.docs.map(d=>({...d.data(),id:d.id}));
         if(key==='dates')renderDates();
         if(key==='places')renderPlaces();
-        if(key==='capsules')renderLetters();
+        if(key==='capsules'){renderLetters();window.Avisos?.capsules(data.capsules);}
+        if(key==='likes')updateHearts();
         if(key==='tasks')updateTasks();
         if(key==='likes'||key==='comments')refresh();
         status();
@@ -90,15 +91,46 @@ window.Recuerdos = (() => {
     });
     renderPosts();
   }
+  // Las cartas comparten las reglas de reacciones, con un prefijo distinto del álbum.
+  const sendingHearts=new Set();
+  function updateHearts(){
+    document.querySelectorAll('[data-rc-heart]').forEach(btn=>{
+      const id=btn.dataset.rcHeart;
+      const names=new Set(data.likes.filter(x=>x.photo===id).map(x=>x.by));
+      const liked=names.has(author());
+      btn.setAttribute('aria-pressed',String(liked));
+      btn.setAttribute('aria-label',(liked?'Quitar mi Me gusta':'Me gusta')+' · '+btn.dataset.title+' · '+names.size);
+      btn.disabled=sendingHearts.has(id);
+      btn.lastElementChild.textContent=String(names.size);
+    });
+  }
+  function letterHeart(letter){
+    const key='carta-'+letter.id;
+    const btn=button('',async()=>{
+      if(sendingHearts.has(key))return;
+      sendingHearts.add(key);updateHearts();
+      try{
+        const ref=col('likes').doc(key+'_'+author());
+        if(data.likes.some(x=>x.photo===key&&x.by===author()))await ref.delete();
+        else await ref.set({photo:key,by:author()});
+      }catch(e){feedback(e);}finally{sendingHearts.delete(key);updateHearts();}
+    },'rc-letter-heart','heart');
+    btn.dataset.rcHeart=key;
+    btn.dataset.title=letter.title;
+    btn.append(node('span','','0'));
+    return btn;
+  }
   function letterMeta(letter){
     const line=node('span','rc-post-meta');
     const authorName=letter.author==='natito'?'Natito':letter.author==='snupi'?'Snupi':letter.author;
-    const by=node('span','',authorName);by.prepend(Rincon.icon('heart'));line.append(by);
+    const by=node('span','rc-by',authorName);
+    const pic=node('span',letter.author==='natito'?'rc-frog-pic':'rc-snupi-pic');
+    pic.setAttribute('aria-hidden','true');by.append(pic);
     if(letter.date){
       const date=node('time','',letter.date.toLocaleDateString('es-CL',{day:'numeric',month:'short',year:'numeric',timeZone:Tiempo.zone}));
       date.dateTime=letter.date.toISOString();line.append(date);
     }
-    return line;
+    line.append(by);return line;
   }
   function readPost(letter,group){
     const text=node('div','rc-post-body dyn-card-texto');
@@ -107,7 +139,8 @@ window.Recuerdos = (() => {
     const i=group.indexOf(letter);
     if(i>0)turn.append(button('← Anterior',()=>readPost(group[i-1],group)));
     if(i+1<group.length)turn.append(button('Siguiente →',()=>readPost(group[i+1],group)));
-    open(letter.title,letterMeta(letter),text,turn);
+    const head=node('div','rc-letter-info');head.append(letterMeta(letter),letterHeart(letter));
+    open(letter.title,head,text,turn);updateHearts();
   }
   function renderPosts(){
     posts.replaceChildren();
@@ -123,11 +156,13 @@ window.Recuerdos = (() => {
       if(q)posts.append(button('Ver todas',()=>{search.value='';renderPosts();}));
     }
     for(const letter of group){
+      const wrap=node('article','rc-letter-wrap');
       const card=button('',()=>readPost(letter,group),'rc-post');
       const more=node('span','rc-post-link','Leer carta');more.append(Rincon.icon('back'));
       card.append(letterMeta(letter),node('strong','',letter.title),node('span','rc-post-preview',letter.text.slice(0,240)),more);
-      posts.append(card);
+      wrap.append(card,letterHeart(letter));posts.append(wrap);
     }
+    updateHearts();
   }
   search.oninput=renderPosts;
   $('rc-write-letter').onclick=()=>{
@@ -173,7 +208,7 @@ window.Recuerdos = (() => {
       try{
         const ref=col('likes').doc(id+'_'+author());
         if(liked)await ref.delete();
-        else await ref.set({photo:id,by:author()});
+        else {await ref.set({photo:id,by:author()});window.Avisos?.event('favoritos',ref.id);}
       }catch(err){feedback(err);}finally{love.disabled=false;}
     },'rc-like','heart');
     love.setAttribute('aria-label',(liked?'Quitar de favoritas':'Marcar como favorita')+' · '+titleOf(el));
@@ -291,7 +326,7 @@ window.Recuerdos = (() => {
     const run=++coverRun;
     rotate.hidden=coverList.length<2;
     rotate.setAttribute('aria-label',paused?'Reanudar fotos de portada':'Pausar fotos de portada');
-    rotate.querySelector('path').setAttribute('d',paused?'M7 5 18 12 7 19Z':'M8 5v14M16 5v14');
+    rotate.setAttribute('aria-pressed',String(paused));
     if(!onCover())return;
     if(!coverList.length){
       let personal;
@@ -523,6 +558,7 @@ window.Recuerdos = (() => {
       batch.set(ref,{title:clean(title),by:author(),unlock});
       batch.set(ref.collection('private').doc('message'),{text:clean(text)});
       await batch.commit();
+      window.Avisos?.event('capsulas',ref.id);
     });
     open('Nueva cápsula',form);
   };
