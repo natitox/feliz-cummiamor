@@ -7,22 +7,22 @@
    - fallback a caché si no hay red
    - no interceptar llamadas a Firebase / Google APIs */
 
-const CACHE_NAME = 'cartas-nupi-v9-ranita';
+const CACHE_NAME = 'cartas-nupi-v10-editor';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './style.css?v=9',
+  './style.css?v=10',
   './script.js?v=9',
   './firebase-integration.js?v=7',
-  './natito-editor.js?v=9',
+  './natito-editor.js?v=10',
   './page-content.js?v=9',
   './photo-upload-config.js?v=7',
   './photo-formats.js?v=7',
   './photo-upload.js?v=7',
   './photo-converter.worker.js?v=6',
-  './polish.css?v=9',
+  './polish.css?v=10',
   './firebase-config.js?v=7',
-  './rincon.css?v=7','./tiempo.js?v=7','./rincon.js?v=7','./recuerdos.js?v=7',
+  './rincon.css?v=10','./tiempo.js?v=7','./rincon.js?v=10','./recuerdos.js?v=7',
   './vendor/leaflet/leaflet.js','./vendor/leaflet/leaflet.css',
   './vendor/fonts/caveat-latin-wght-normal.woff2',
   './vendor/fonts/playfair-display-latin-wght-normal.woff2',

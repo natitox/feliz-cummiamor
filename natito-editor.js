@@ -439,9 +439,10 @@
   window.initNatitoEditor = async () => {
     if(!allowed())return;
     try{await load();}catch(error){loaded=false;console.warn('Editor:',error.code || error.message);}
-    if(!document.getElementById('natito-edit-btn')){
-      const trigger=button('✎',open,'natito-edit-trigger');trigger.id='natito-edit-btn';trigger.title='Abrir el editor de natito';trigger.setAttribute('aria-label','Abrir el editor de natito');document.body.append(trigger);
-    }
+    if(!allowed())return;
+    const trigger=document.getElementById('natito-edit-btn');
+    trigger.onclick=open;
+    trigger.hidden=false;
     if(!document.getElementById('natito-quiz-nav')){
       const nav=node('div',{id:'natito-quiz-nav',className:'ne-quiz-nav'},button('← Anterior',()=>window.natitoQuizPrev(),'ne-soft'),button('Siguiente →',()=>window.natitoQuizNext(),'ne-soft'));
       document.getElementById('questions-screen').append(nav);

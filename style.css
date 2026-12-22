@@ -121,7 +121,7 @@ body::before {
   background: var(--rc-bg, #fff6f7);
   padding: calc(24px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));
 }
-body:has(#welcome-screen.active) :is(#particles-container,.logout-btn,#chat-float-btn,#surprise-float-btn,.natito-edit-trigger) {
+body:has(#welcome-screen.active) :is(#particles-container,.logout-btn,#chat-float-btn,#surprise-float-btn) {
   display: none !important;
 }
 .welcome-wrapper {
@@ -228,7 +228,7 @@ body:has(#welcome-screen.active) :is(#particles-container,.logout-btn,#chat-floa
   overscroll-behavior:contain;
 }
 .rc-night #lock-screen { --pond:#28495a; --ripples:#528299; --trail:#91bdca; }
-body:has(#lock-screen.active) :is(#particles-container,.logout-btn,#chat-float-btn,#surprise-float-btn,.natito-edit-trigger) {
+body:has(#lock-screen.active) :is(#particles-container,.logout-btn,#chat-float-btn,#surprise-float-btn) {
   display:none !important;
 }
 #lock-screen:not(.active) .frog-game { display:none; }

@@ -20,9 +20,9 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 
-  <link rel="stylesheet" href="style.css?v=9" />
-  <link rel="stylesheet" href="polish.css?v=9" />
-  <link rel="stylesheet" href="rincon.css?v=7">
+  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="stylesheet" href="polish.css?v=10" />
+  <link rel="stylesheet" href="rincon.css?v=10">
 
   <style>
     /* ── Panel hints ── */
@@ -71,6 +71,8 @@
 
 <!-- Botón logout (esquina superior derecha) -->
 <div id="rc-journey" role="status" hidden></div>
+<button type="button" id="natito-edit-btn" data-icon="edit" hidden
+        aria-label="Abrir el editor de natito" title="Editar la página" aria-haspopup="dialog"></button>
 <button class="logout-btn" onclick="logoutUser()">
   <i class="fa-solid fa-right-from-bracket"></i>
   <span>Salir</span>
@@ -125,7 +127,7 @@
 ════════════════════════════════════════════ -->
 <section id="lock-screen" class="screen" aria-labelledby="frog-title">
   <div class="frog-game">
-    <div class="frog-top">
+    <div class="frog-top" data-editor-slot>
       <button id="frog-back" type="button" aria-label="Volver al sobre">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg>
       </button>
@@ -446,7 +448,7 @@
     <div id="rc-pair" aria-label="Ranita y Snoopy"><span aria-hidden="true">🐸</span><img src="img/foto9.jpg" alt="Snoopy"></div>
     <button id="rc-back" data-tab="inicio" aria-label="Volver a la portada" hidden data-icon="back"></button>
     <strong id="rc-title">Portada</strong>
-    <div class="rc-actions">
+    <div class="rc-actions" data-editor-slot>
       <button id="rc-theme" aria-label="Modo nocturno" data-icon="moon"></button>
       <button id="rc-chat" aria-label="Chat" data-icon="chat" onclick="toggleChat()"></button>
       <button id="rc-add" aria-label="Agregar foto" hidden data-icon="add"></button>
@@ -855,10 +857,10 @@ t amooooo :3<br /><br />
 <script src="photo-upload-config.js?v=7"></script>
 <script src="photo-formats.js?v=7"></script>
 <script src="photo-upload.js?v=7"></script>
-<script src="natito-editor.js?v=9"></script>
+<script src="natito-editor.js?v=10"></script>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="tiempo.js?v=7"></script>
-<script src="rincon.js?v=7"></script>
+<script src="rincon.js?v=10"></script>
 <script src="recuerdos.js?v=7"></script>
 <script>
   if ("serviceWorker" in navigator) {

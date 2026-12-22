@@ -11,7 +11,7 @@
   --font-script:'Caveat',cursive; --font-elegant:'Poppins',sans-serif;
 }
 [hidden] {display:none!important}
-.rc-home .logout-btn,.rc-home #chat-float-btn,.rc-home #surprise-float-btn,.rc-home .natito-edit-trigger,
+.rc-home .logout-btn,.rc-home #chat-float-btn,.rc-home #surprise-float-btn,
 .rc-home #music-float-btn,.rc-home #particles-container,.header-decor,.final-letter-deco {display:none!important}
 .rc-home {background:var(--rc-bg)}
 #letter-screen {overflow:visible; background:var(--rc-bg); color:var(--rc-ink); padding:0 0 var(--rc-bar)}

@@ -124,6 +124,8 @@ window.Rincon = (() => {
   function stage(id) {
     const main=id==='letter-screen';
     document.body.classList.toggle('rc-home',main);
+    const editorSlot=$(id).querySelector('[data-editor-slot]') || document.body;
+    editorSlot.append($('natito-edit-btn'));
     const badge=$('chat-badge');
     if(badge)$(main?'rc-chat':'chat-float-btn').append(badge);
     clearInterval(interval);

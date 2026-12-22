@@ -27,7 +27,22 @@ button { -webkit-tap-highlight-color: transparent; }
 .photo-progress progress { width: 100%; height: 8px; accent-color: #c3325e; border: 0; }
 .soft-button { background: #fff4f7; color: #98445f; border: 1px solid #e6c1cd; padding: .4rem .7rem; border-radius: 9px; }
 #upload-status { line-height: 1.7; overflow-wrap: anywhere; }
-.natito-edit-trigger { position: fixed; bottom: max(20px,env(safe-area-inset-bottom)); left: 20px; z-index: 9500; width: 50px; height: 50px; border: 2px solid #fff; border-radius: 18px; background: #b8234c; color: white; box-shadow: 0 5px 20px #92214040; font-size: 1.8rem; cursor: pointer; }
+#natito-edit-btn {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 50%; background: var(--rc-rose); color: var(--rc-paper);
+  cursor: pointer; touch-action: manipulation;
+}
+#natito-edit-btn .rc-icon { width: 22px; height: 22px; stroke-width: 1.9; }
+body > #natito-edit-btn {
+  position: fixed; z-index: 9500; left: max(16px,env(safe-area-inset-left)); bottom: max(16px,env(safe-area-inset-bottom));
+  box-shadow: 0 3px 12px #92214030;
+}
+body:has(#welcome-screen.active) > #natito-edit-btn {
+  inset: calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) auto auto;
+}
+.frog-game .frog-top:has(#natito-edit-btn:not([hidden])) { grid-template-columns: 1fr auto 1fr auto; }
+.frog-top #natito-edit-btn { margin-left: 10px; }
+[data-editor-slot] #natito-edit-btn { background: var(--rc-soft); color: var(--rc-rose); }
 .ne-dialog { width: min(1080px,calc(100% - 2.5rem)); height: min(850px,calc(100dvh - 2.5rem)); max-width: none; max-height: none; margin: auto; border: 1px solid #eed2da; border-radius: 24px; padding: 0; background: #fffcfa; color: #452834; box-shadow: 0 25px 100px #2f102c50; overflow: hidden; font-family: var(--font-body); text-align: left; }
 .ne-dialog[open] { display: flex; flex-direction: column; }
 .ne-header { display: flex; align-items: center; justify-content: space-between; flex: 0 0 auto; padding: 1.25rem 1.8rem; border-bottom: 1px solid #efdde2; background: #fffaf8; }
