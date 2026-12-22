@@ -24,6 +24,12 @@ window.PageContent = (() => {
       return ['https:', 'http:'].includes(url.protocol) || (!image && url.protocol === 'mailto:') ? text : '';
     } catch (_) { return ''; }
   };
+  function coverSettings(value) {
+    const urls = Array.isArray(value?.fotos) ? value.fotos : [];
+    const fotos = [...new Set(urls.filter(src=>typeof src==='string').map(src=>safeURL(src,true)).filter(Boolean))];
+    const segundos = [3,5,8,10,15,30].includes(value?.segundos) ? value.segundos : 5;
+    return { fotos, segundos };
+  }
   function sanitize(html) {
     const template = document.createElement('template');
     template.innerHTML = String(html ?? '');
@@ -48,7 +54,7 @@ window.PageContent = (() => {
       textos[key] = el ? (type === 'rich' ? el.innerHTML : el.textContent) : '';
     });
     return {
-      textos, ranita: clone(ranita.rounds), skipPin: window.CONFIG.SKIP_PIN,
+      textos, ranita: clone(ranita.rounds), skipPin: window.CONFIG.SKIP_PIN, portada: coverSettings(),
       puzzleImage: window._puzzleImageUrl || 'img/enamoradito.jpg',
       preguntas: clone(window.preguntas), storyLines: clone(window.storyLines),
       historyPhrases: clone(window.historyPhrases || []), emojiQuiz: clone(window.emojiQuiz || []),
@@ -64,6 +70,7 @@ window.PageContent = (() => {
     };
   }
   function apply(data = {}) {
+    window.Recuerdos?.setCover(coverSettings(data.portada));
     if (data.ranita) ranita.update(clone(data.ranita));
     if (/^\d{4}$/.test(data.skipPin)) window.CONFIG.SKIP_PIN = String(data.skipPin);
     Object.entries(fields).forEach(([key, [selector,, type]]) => {
@@ -100,5 +107,5 @@ window.PageContent = (() => {
       }
     });
   }
-  return { fields, defaults, apply, sanitize, safeURL, clone };
+  return { fields, defaults, apply, sanitize, safeURL, clone, coverSettings };
 })();

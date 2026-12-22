@@ -133,7 +133,7 @@
   };
   window.cancelPhotoUpload = () => { if (phase !== 'save' && controller) controller.abort(); };
 
-  function uploadToImgBB(job, author, signal) {
+  function uploadToImgBB(job, author, signal, report = progress) {
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest(); let settled = false;
       const finish = (error, result) => {
@@ -147,7 +147,7 @@
       xhr.upload.onprogress = event => {
         if (event.lengthComputable) {
           const value = Math.round(event.loaded / event.total * 100);
-          progress(value, value === 100 ? 'ImgBB está procesando tu foto…' : `Subiendo tu foto · ${value}%`);
+          report(value, value === 100 ? 'ImgBB está procesando tu foto…' : `Subiendo tu foto · ${value}%`);
         }
       };
       xhr.onload = () => {
@@ -176,6 +176,17 @@
       try { xhr.send(form); } catch (_) { finish(new Error('No se pudo iniciar la subida. Revisa la conexión y reintenta.')); }
     });
   }
+  // Las fotos elegidas en el editor se guardan solo en la portada compartida.
+  window.uploadCoverPhoto = async (file, signal, report) => {
+    const {user,author}=actor();
+    if(author!=='natito')throw new Error('Solo Natito puede cambiar la portada.');
+    await user.getIdToken();
+    const prepared=await window.PhotoFormats.prepare(file,{signal,onProgress:report});
+    if(user.uid!==window.auth.currentUser?.uid)throw new Error('Tu sesión cambió.');
+    const docId=window.db.collection('fotos').doc().id;
+    const photo=await uploadToImgBB({prepared,docId},author,signal,(_,text)=>report(text));
+    return photo.url;
+  };
   async function saveAlbum(record, user, author) {
     const ref = window.db.collection('fotos').doc(record.docId);
     // Reintento idempotente: Snupi solo necesita permiso para crear, no update.

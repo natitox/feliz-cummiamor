@@ -21,8 +21,8 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 
   <link rel="stylesheet" href="style.css?v=10" />
-  <link rel="stylesheet" href="polish.css?v=10" />
-  <link rel="stylesheet" href="rincon.css?v=10">
+  <link rel="stylesheet" href="polish.css?v=11" />
+  <link rel="stylesheet" href="rincon.css?v=11">
 
   <style>
     /* ── Panel hints ── */
@@ -67,7 +67,21 @@
     }
   </style>
 </head>
-<body>
+<body class="rc-starting">
+<div id="rc-opening" role="status">
+  <span aria-label="Abriendo nuestro rincón">♥</span>
+  <button type="button" hidden onclick="location.reload()">Reintentar</button>
+</div>
+<script>
+  setTimeout(() => {
+    const opening = document.getElementById('rc-opening');
+    if (!opening.hidden) {
+      opening.querySelector('span').removeAttribute('aria-label');
+      opening.querySelector('span').textContent = 'No pudimos abrir tu sesión. Revisa tu conexión.';
+      opening.querySelector('button').hidden = false;
+    }
+  }, 15000);
+</script>
 
 <!-- Botón logout (esquina superior derecha) -->
 <div id="rc-journey" role="status" hidden></div>
@@ -84,7 +98,7 @@
 <!-- ════════════════════════════════════════════
      PANTALLA 0: BIENVENIDA
 ════════════════════════════════════════════ -->
-<section id="welcome-screen" class="screen active" aria-labelledby="invitation-title">
+<section id="welcome-screen" class="screen" aria-labelledby="invitation-title">
   <div class="welcome-wrapper">
     <h1 id="invitation-title"><span>Para usted,</span> <em>mi vida linda</em></h1>
 
@@ -432,7 +446,7 @@
         </div>
       </div>
       <div class="final-letter-hearts" aria-hidden="true">💖 💛 🌸 💖 🌸 💛 💖</div>
-      <button class="btn-romantic mt-3" onclick="goToMainLetter()">
+      <button class="btn-romantic mt-3" onclick="Rincon.enter()">
         <i class="fa-solid fa-heart me-2"></i>Ir a nuestro rincón
       </button>
     </div>
@@ -458,6 +472,9 @@
   <div id="tab-inicio" class="rc-page">
     <div class="rc-cover">
       <img id="rc-cover-img" src="img/foto8.jpg" alt="">
+      <button id="rc-rotate" type="button" aria-label="Pausar fotos de portada" hidden>
+        <svg class="rc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+      </button>
       <h1>Nuestro rincón</h1>
       <div class="rc-counter" role="timer" aria-label="Tiempo juntos">
         <span>Llevamos juntos</span>
@@ -503,6 +520,18 @@
     <button class="rc-primary" id="rc-letter-add" data-icon="add">Crear cápsula</button>
     <div id="rc-letters"></div>
   </div>
+  <div id="tab-cartas" class="rc-page rc-pad" hidden>
+    <header class="rc-post-heading">
+      <h1>Nuestras <em>cartas</em></h1>
+      <button id="rc-write-letter" class="rc-primary" data-icon="edit" type="button">Escribir carta</button>
+    </header>
+    <label class="rc-post-search">
+      <svg class="rc-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input id="rc-search-letters" type="search" placeholder="Buscar entre las cartas" aria-label="Buscar entre las cartas">
+    </label>
+    <p id="rc-post-count" role="status">Buscando cartas…</p>
+    <div id="rc-posts"></div>
+  </div>
   <div id="tab-mas" class="rc-page rc-pad" hidden>
     <div class="rc-options">
       <button data-tab="fechas" data-icon="calendar">Calendario</button>
@@ -520,6 +549,7 @@
     <button data-tab="album" id="tab-btn-album" data-icon="photos">Álbum</button>
     <button data-tab="mapa" data-icon="pin">Mapa</button>
     <button data-tab="lista" id="tab-btn-lista" data-icon="check">Lista</button>
+    <button data-tab="cartas" id="tab-btn-cartas" data-icon="mail">Cartas</button>
     <button data-tab="mas" data-icon="more">Más</button>
   </nav>
 
@@ -851,17 +881,17 @@ t amooooo :3<br /><br />
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="script.js?v=9"></script>
-<script src="page-content.js?v=9"></script>
+<script src="page-content.js?v=11"></script>
 <script src="firebase-config.js?v=7"></script>
-<script src="firebase-integration.js?v=7"></script>
+<script src="firebase-integration.js?v=11"></script>
 <script src="photo-upload-config.js?v=7"></script>
 <script src="photo-formats.js?v=7"></script>
-<script src="photo-upload.js?v=7"></script>
-<script src="natito-editor.js?v=10"></script>
+<script src="photo-upload.js?v=11"></script>
+<script src="natito-editor.js?v=11"></script>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="tiempo.js?v=7"></script>
-<script src="rincon.js?v=10"></script>
-<script src="recuerdos.js?v=7"></script>
+<script src="rincon.js?v=11"></script>
+<script src="recuerdos.js?v=11"></script>
 <script>
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(registration => registration.update()).catch(()=>{});

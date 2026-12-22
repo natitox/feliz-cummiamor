@@ -75,7 +75,7 @@ window.Rincon = (() => {
     $('rc-clock').textContent=Tiempo.pad(h)+' h   '+Tiempo.pad(m)+' min   '+Tiempo.pad(s)+' s';
   }
   const labels={inicio:'Portada',album:'Galería',mapa:'Mapa de recuerdos',lista:'Lista de cositas',
-    fechas:'Nuestras fechas',capsula:'Cápsula del tiempo',mas:'Más',carta:'Mi carta',panel:'Panel'};
+    fechas:'Nuestras fechas',capsula:'Cápsula del tiempo',mas:'Más',carta:'Mi carta',cartas:'Cartas',panel:'Panel'};
   let tab='inicio', interval;
   function show(target) {
     if(!Object.hasOwn(labels,target))return;
@@ -120,7 +120,36 @@ window.Rincon = (() => {
     if(document.body.classList.contains('rc-home'))$('rc-music').focus();
     else $('music-float-btn').style.display='block';
   };
-  $('rc-again').onclick=()=>location.reload();
+  // La preferencia pertenece a la cuenta autenticada en este dispositivo.
+  // Solo se registra al salir de la carta final, nunca desde una vista previa.
+  function menu(action) {
+    const uid=window.auth?.currentUser?.uid;
+    if(!uid || uid!==window._currentUser?.uid)return false;
+    const key='rincon:portada:'+uid;
+    for(const storage of ['localStorage','sessionStorage']){
+      try {
+        const store=window[storage];
+        if(action==='remember')store.setItem(key,'1');
+        if(action==='replay')store.removeItem(key);
+        return store.getItem(key)==='1';
+      }catch { /* Algunas sesiones privadas restringen el almacenamiento. */ }
+    }
+    return false;
+  }
+  function restore() {
+    if('scrollRestoration' in history)history.scrollRestoration='manual';
+    document.body.classList.remove('rc-starting');
+    $('rc-opening').hidden=true;
+    showScreen(menu('read')?'letter-screen':'welcome-screen');
+  }
+  function enter() {
+    if(!window._editorPreview)menu('remember');
+    showScreen('letter-screen');
+  }
+  $('rc-again').onclick=()=>{
+    menu('replay');
+    location.reload();
+  };
   function stage(id) {
     const main=id==='letter-screen';
     document.body.classList.toggle('rc-home',main);
@@ -144,5 +173,5 @@ window.Rincon = (() => {
         bar.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:350});
     }
   }
-  return {$,node,button,open,modal,body,icon,notify,show,stage,current:()=>tab};
+  return {$,node,button,open,modal,body,icon,notify,show,stage,restore,enter,current:()=>tab};
 })();

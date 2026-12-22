@@ -10,11 +10,11 @@
   let data, remote = {}, dialog, body, footer, current = null, section = '', busy = false, generation = 0;
   let loaded = false;
   const sections = [
-    ['home','♡','Mi espacio'], ['welcome','✉','Bienvenida'], ['letters','♥','Cartas principales'],
+    ['home','♡','Mi espacio'], ['portada','▧','Fotos de portada'], ['welcome','✉','Bienvenida'], ['letters','♥','Cartas principales'],
     ['ranita','🐸','La ranita enamorada'], ['pins','⌘','Clave de la carta'], ['questions','?','Preguntas Sí / No'], ['cards','❀','Cartas ocultas'],
     ['story','☷','Mini historia'], ['history','↕','Ordena la historia'], ['emotional','☺','Quiz emocional'],
     ['puzzle','▦','Rompecabezas'], ['moments','▧','Nuestros momentos'], ['album','▣','Álbum de fotos'],
-    ['notes','✎','Cartas y notas'], ['music','♫','Canciones'], ['preview','◉','Ver pantallas'], ['backup','↓','Copia del contenido']
+    ['notes','✎','Cartas'], ['music','♫','Canciones'], ['preview','◉','Ver pantallas'], ['backup','↓','Copia del contenido']
   ];
   const welcomeKeys = ['invitationTitle','invitationSignature','invitationHint','welcomeSecondary'];
   const letterKeys = ['finalLetterTitle','finalLetter','letterTitle','letterSubtitle','letterIntro','footerQuote'];
@@ -39,8 +39,8 @@
   function draftKey(key) { return `natito-draft-v3:${window.auth.currentUser.uid}:${key}`; }
   function readDraft(key) { try { return JSON.parse(localStorage.getItem(draftKey(key))); } catch (_) { return null; } }
   function clearDraft(key) { try { localStorage.removeItem(draftKey(key)); } catch (_) {} }
-  function persistDraft() {
-    if (!current || busy) return;
+  function persistDraft(duringUpload = false) {
+    if (!current || (busy && duringUpload!==true)) return;
     try {
       const value = current.collect(false);
       if (JSON.stringify(value) === current.baseline) { clearDraft(current.key); return; }
@@ -243,6 +243,92 @@
     const snapshot = await window.db.collection(name).get();
     return snapshot.docs.slice().sort((a,b)=>(b.data().fecha?.toMillis?.() || 0)-(a.data().fecha?.toMillis?.() || 0));
   }
+  function coverForm() {
+    formSection('portada','Fotos de portada',C.coverSettings(data.portada),(form,values)=>{
+      const selected=values.fotos;
+      const controls=node('div'), picked=node('div',{className:'ne-covers'});
+      const grid=node('div',{className:'ne-photo-picker ne-cover-choice'});
+      const count=node('strong',{className:'ne-label','aria-live':'polite'});
+      const interval=node('select',{'aria-label':'Cambiar de foto cada'});
+      [3,5,8,10,15,30].forEach(n=>interval.append(node('option',{value:n},n+' segundos')));
+      interval.value=String(values.segundos);
+      const timing=node('label',{className:'ne-field'},node('span',{className:'ne-label'},'Cambiar de foto cada'),interval);
+      const choices=new Map();
+      function draw(){
+        count.textContent=selected.length===0?'Se usará la portada anterior':selected.length===1?'Una foto fija':selected.length+' fotos en orden';
+        timing.hidden=selected.length<2;
+        picked.replaceChildren();
+        selected.forEach((url,i)=>{
+          const move=delta=>{
+            const j=i+delta;
+            if(j<0||j>=selected.length)return;
+            [selected[i],selected[j]]=[selected[j],selected[i]];
+            draw();persistDraft();
+          };
+          const up=button('↑',()=>move(-1),'ne-tool'),down=button('↓',()=>move(1),'ne-tool');
+          const remove=button('×',()=>toggle(url),'ne-tool ne-danger');
+          up.disabled=i===0;down.disabled=i===selected.length-1;
+          [up,down,remove].forEach((b,k)=>b.setAttribute('aria-label',['Adelantar','Atrasar','Quitar'][k]+' foto '+(i+1)));
+          picked.append(node('div',{className:'ne-cover-row'},node('span',{},i+1),
+            node('img',{src:url,alt:'Portada '+(i+1),loading:'lazy'}),up,down,remove));
+        });
+        for(const [url,b] of choices){
+          const n=selected.indexOf(url);
+          b.setAttribute('aria-pressed',String(n!==-1));
+          b.lastElementChild.textContent=n<0?'':n+1;
+        }
+      }
+      function toggle(url){
+        const i=selected.indexOf(url);
+        if(i<0)selected.push(url);else selected.splice(i,1);
+        draw();persistDraft();
+      }
+      function choice(src,label){
+        const url=C.safeURL(src,true);
+        if(!url||choices.has(url))return;
+        const b=button('',()=>toggle(url),'ne-photo-choice');
+        b.append(node('img',{src:url,alt:label||'Foto '+(choices.size+1),loading:'lazy'}),node('span',{'aria-hidden':'true'}));
+        choices.set(url,b);grid.append(b);
+      }
+      document.querySelectorAll('#album-grid .album-item img').forEach(img=>choice(img.src,img.alt));
+      const loading=message('Cargando el álbum…');
+      readCollection('fotos').then(docs=>{
+        if(!grid.isConnected)return;
+        for(const doc of docs){
+          const d=doc.data();
+          choice(d.url||d.imageUrl||d.photoURL||d.src||d.downloadURL,d.descripcion);
+        }
+        loading.remove();draw();
+      }).catch(()=>{loading.textContent='No se pudo cargar todo el álbum. La selección se conserva.';});
+      const files=node('input',{type:'file',hidden:true,multiple:true,accept:document.getElementById('photo-upload-input').accept});
+      const upload=button('Subir fotos del dispositivo',()=>files.click(),'ne-soft');
+      const cancel=button('Cancelar subida',()=>controller?.abort(),'ne-button');
+      let controller;
+      cancel.hidden=true;
+      files.onchange=async()=>{
+        const batch=Array.from(files.files);files.value='';
+        if(!batch.length||busy)return;
+        const actions=footer.querySelector('.ne-actions');
+        try {
+          assertEditor();
+          batch.forEach(file=>window.PhotoFormats.validate(file));
+          busy=true;controller=new AbortController();
+          cancel.hidden=false;controls.inert=actions.inert=true;
+          for(const [i,file] of batch.entries()){
+            const url=await window.uploadCoverPhoto(file,controller.signal,text=>status((i+1)+' de '+batch.length+' · '+text));
+            if(!selected.includes(url))selected.push(url);
+            draw();persistDraft(true);
+          }
+          status('Fotos listas. Pulsa «Guardar cambios» para que se vean en la portada.');
+        }catch(e){status(e.name==='AbortError'?'Subida cancelada. Las fotos ya subidas siguen en la selección.':errorText(e),true);}
+        finally{busy=false;controller=null;cancel.hidden=true;controls.inert=actions.inert=false;}
+      };
+      controls.append(count,picked,timing,node('strong',{className:'ne-label'},'Elige del álbum'),grid,loading,files,upload,
+        message('Las fotos del dispositivo se suben a ImgBB al elegirlas. Quien tenga el enlace puede verlas. Solo se añaden a la portada. Cambiar la selección no borra fotos.'));
+      form.append(cancel,controls);draw();
+      return ()=>({fotos:selected.slice(),segundos:Number(interval.value)});
+    },portada=>commit({portada}),'Elige las fotos que verán en «Nuestro rincón». Usa las flechas para ordenarlas. Si dejas una sola, quedará fija.');
+  }
   async function collectionSave(collection,id,original,patch) {
     assertEditor();
     const ref=window.db.collection(collection).doc(id);
@@ -255,7 +341,7 @@
   }
   async function manageCollection(kind, token) {
     const name = {album:'fotos',notes:'cartas',music:'musica'}[kind];
-    const title = {album:'Álbum de fotos',notes:'Cartas y notas',music:'Nuestras canciones'}[kind];
+    const title = {album:'Álbum de fotos',notes:'Cartas',music:'Nuestras canciones'}[kind];
     clearBody(title,'Tus elementos se conservan. Abre uno para editarlo.');
     body.append(button(kind==='album'?'+ Subir una foto':kind==='notes'?'+ Escribir una carta':'+ Agregar canción',()=>{
       if(kind==='album'){close();window.goToMainLetter();window.showTab('panel',document.getElementById('tab-btn-panel'));document.getElementById('photo-upload-input').focus();}
@@ -339,15 +425,19 @@
     dialog.querySelectorAll('.ne-nav-item').forEach(el=>{const active=el.classList.contains('ne-nav-'+id);el.classList.toggle('active',active);el.setAttribute('aria-current',active?'page':'false');});
     if(!loaded && id!=='home'){clearBody('No se pudo cargar el contenido','Vuelve a Mi espacio y pulsa Recargar contenido.');return;}
     if(id==='home'){
-      clearBody('Todo lo que hiciste, con tu toque.','Elige una sección. Tus cartas, notas y recuerdos siguen en su lugar.');
+      clearBody('Todo lo que hiciste, con tu toque.','Elige una sección. Tus cartas y recuerdos siguen en su lugar.');
       if(!loaded)body.append(message('No pudimos leer los cambios guardados. Recarga antes de editar para conservarlos.','ne-error'));
       const cards=node('div',{className:'ne-home-grid'});
-      [['letters','💌','Escribir con amor','Formato, párrafos y vista previa.'],['ranita','🐸','La ranita enamorada','Preguntas, opciones y pistas.'],['questions','✨','Personalizar el recorrido','Preguntas, historias y sorpresas.'],['album','📷','Cuidar los recuerdos','Fotos y descripciones del álbum.'],['notes','📝','Mis cartas y notas','Crear y editar cada cartita.']].forEach(([target,icon,title,desc])=>{
+      const portada=button('',()=>showSection('portada'),'ne-home-card');
+      portada.append(node('span',{className:'ne-home-icon'},'▧'),node('strong',{},'Fotos de portada'),message('Elige las fotos de Nuestro rincón y cada cuánto cambian.'));
+      cards.append(portada);
+      [['letters','💌','Escribir con amor','Formato, párrafos y vista previa.'],['ranita','🐸','La ranita enamorada','Preguntas, opciones y pistas.'],['questions','✨','Personalizar el recorrido','Preguntas, historias y sorpresas.'],['album','📷','Cuidar los recuerdos','Fotos y descripciones del álbum.'],['notes','📝','Cartas','Crear y editar cada cartita.']].forEach(([target,icon,title,desc])=>{
         const card=button('',()=>showSection(target),'ne-home-card');card.append(node('span',{className:'ne-home-icon'},icon),node('strong',{},title),message(desc));cards.append(card);
       });body.append(cards,message('Atajo: Ctrl + S o ⌘ + S para guardar. Los borradores se conservan solo en este dispositivo.'),button('Recargar contenido',async()=>{
         persistDraft();try{await load(true);await showSection('home');status('Contenido actualizado. Tus borradores se conservan.');}catch(e){status(errorText(e),true);}
       },'ne-soft'));
-    } else if(id==='welcome')textForm(welcomeKeys,'Una bienvenida para ella');
+    } else if(id==='portada')coverForm();
+    else if(id==='welcome')textForm(welcomeKeys,'Una bienvenida para ella');
     else if(id==='letters')textForm(letterKeys,'Las cartas principales');
     else if(id==='pins'){
       formSection('skipPin','Ir a mi carta',{skipPin:data.skipPin},(form,values)=>{

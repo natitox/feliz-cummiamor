@@ -52,14 +52,20 @@ auth.onAuthStateChanged(async user => {
     return;
   }
 
+  // Firebase puede restaurar la sesión antes de que carguen el menú y el editor.
+  if (document.readyState === 'loading') {
+    await new Promise(resolve => document.addEventListener('DOMContentLoaded',resolve,{once:true}));
+  }
+  if (auth.currentUser?.uid !== user.uid) return;
   window._currentUser     = user;
   window._currentUsername = Object.keys(USERNAME_TO_EMAIL).find(name => USERNAME_TO_EMAIL[name] === signedEmail) || 'amor';
-  sessionStorage.setItem('_lu', window._currentUsername);
+  try { sessionStorage.setItem('_lu', window._currentUsername); } catch {}
 
   const nameEl = document.getElementById('user-display-name');
   if (nameEl) nameEl.textContent = window._currentUsername;
 
   initPrivatePanel();
+  window.Rincon.restore();
   window.Recuerdos?.connect(user);
 
   /* ──────────────────────────────────────────────
@@ -490,33 +496,40 @@ window.initEmotionalQuiz = initEmotionalQuiz;
 /* ════════════════════════════════════════════
    6. CARGAR CARTAS / ÁLBUM / MÚSICA
 ════════════════════════════════════════════ */
-window.loadDynamicCartas=async function(){
+let stopLetters;
+window.loadDynamicCartas=function(){
   const list=document.getElementById('dynamic-cards-grid') || document.getElementById('cartas-list');
   if(!list)return;
-  try{
-    const snap=await db.collection('cartas').get();
-    if(snap.empty){
-      list.innerHTML='<div class="dyn-empty">Aún no hay cartitas guardadas ✉️</div>';
-      return;
-    }
-    list.innerHTML='';
-    snap.docs.slice().sort((a,b)=>(b.data().fecha?.toMillis?.() || 0)-(a.data().fecha?.toMillis?.() || 0)).forEach(doc=>{
-      const d=doc.data()||{};
+  const uid=auth.currentUser?.uid;
+  stopLetters?.();
+  stopLetters=db.collection('cartas').onSnapshot(snap=>{
+    if(!uid || auth.currentUser?.uid!==uid)return;
+    const letters=snap.docs.map(doc=>{
+      const d=doc.data({serverTimestamps:'estimate'})||{};
+      return {
+        id:doc.id,
+        title:String(d.titulo||'Sin título'),author:String(d.autor||'natito'),
+        date:d.fecha?.toDate?.() || null,
+        html:d.formato==='html' ? window.PageContent.sanitize(d.contenido||'') : escapeHtml(d.contenido||'').replace(/\n/g,'<br>')
+      };
+    }).sort((a,b)=>(b.date?.getTime()||0)-(a.date?.getTime()||0));
+    window.Recuerdos.setLetters(letters);
+    list.replaceChildren();
+    if(!letters.length)list.innerHTML='<div class="dyn-empty">Aún no hay cartitas guardadas ✉️</div>';
+    letters.forEach(letter=>{
       const item=document.createElement('article');
       item.className='dyn-card';
-      const autor=(d.autor||'natito').toString();
-      const fecha=d.fecha?.toDate?formatDate(d.fecha.toDate()):'';
       item.innerHTML=`
         <div class="dyn-card-header">
           <span class="dyn-card-icon">💌</span>
-          <span class="dyn-card-autor">${escapeHtml(autor)}</span>
+          <span class="dyn-card-autor">${escapeHtml(letter.author)}</span>
         </div>
-        <h3 class="dyn-card-titulo">${escapeHtml(d.titulo||'Sin título')}</h3>
-        <div class="dyn-card-texto">${d.formato === 'html' ? window.PageContent.sanitize(d.contenido || '') : escapeHtml(d.contenido||'').replace(/\n/g,'<br>')}</div>
-        <div class="dyn-card-fecha">${fecha || 'Con amor 💖'}</div>`;
+        <h3 class="dyn-card-titulo">${escapeHtml(letter.title)}</h3>
+        <div class="dyn-card-texto">${letter.html}</div>
+        <div class="dyn-card-fecha">${letter.date ? formatDate(letter.date) : 'Con amor 💖'}</div>`;
       list.appendChild(item);
     });
-  }catch(e){console.warn('loadDynamicCartas error:',e);}
+  },()=>window.Recuerdos.setLetters(null));
 };
 function escapeAttr(value) {
   return String(value ?? '')
@@ -647,6 +660,9 @@ window.loadDynamicMusica=async function(){
 /* ════════════════════════════════════════════
    7. PANEL: ENVIAR CARTA / UPLOAD FOTO / MÚSICA
 ════════════════════════════════════════════ */
+window.saveSharedLetter=(titulo,contenido)=>db.collection('cartas').add({
+  titulo,contenido,fecha:firebase.firestore.FieldValue.serverTimestamp(),autor:window._currentUsername
+});
 window.createCarta=async function(){
   const btn=document.getElementById('create-carta-btn');
   const tituloEl=document.getElementById('carta-titulo-input');
@@ -657,15 +673,9 @@ window.createCarta=async function(){
   if(!titulo||!contenido){showCartaStatus('Completa título y contenido 💌','error');return;}
   if(btn){btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin me-2"></i>Guardando…';}
   try{
-    await db.collection('cartas').add({
-      titulo,
-      contenido,
-      fecha:firebase.firestore.FieldValue.serverTimestamp(),
-      autor:window._currentUsername||'natito'
-    });
+    await window.saveSharedLetter(titulo,contenido);
     showCartaStatus('¡Carta enviada con amor! 💖','ok');
     tituloEl.value=''; contenidoEl.value='';
-    await loadDynamicCartas();
   }catch(err){console.error(err);showCartaStatus('Error al guardar. Intenta de nuevo 😔','error');}
   finally{if(btn){btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-paper-plane me-2"></i>Enviar carta';}}
 };

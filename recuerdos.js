@@ -75,6 +75,73 @@ window.Recuerdos = (() => {
       try{await ref.delete();modal.close();}catch(err){feedback(err);}
     },'rc-simple rc-del'));
   }
+  // Cartas compartidas. El álbum, las cápsulas y la dedicatoria final son independientes.
+  const posts=$('rc-posts'), postStatus=$('rc-post-count'), search=$('rc-search-letters');
+  let letters=[], letterError=false;
+  const fold=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  function setLetters(items){
+    letterError=items===null;
+    letters=(items||[]).map(letter=>{
+      const temp=node('div');
+      temp.innerHTML=letter.html;
+      temp.querySelectorAll('p,div,br,li,blockquote').forEach(el=>el.after(' '));
+      const text=temp.textContent.replace(/\s+/g,' ').trim();
+      return {...letter,text,search:fold([letter.author,letter.title,text].join(' '))};
+    });
+    renderPosts();
+  }
+  function letterMeta(letter){
+    const line=node('span','rc-post-meta');
+    const authorName=letter.author==='natito'?'Natito':letter.author==='snupi'?'Snupi':letter.author;
+    const by=node('span','',authorName);by.prepend(Rincon.icon('heart'));line.append(by);
+    if(letter.date){
+      const date=node('time','',letter.date.toLocaleDateString('es-CL',{day:'numeric',month:'short',year:'numeric',timeZone:Tiempo.zone}));
+      date.dateTime=letter.date.toISOString();line.append(date);
+    }
+    return line;
+  }
+  function readPost(letter,group){
+    const text=node('div','rc-post-body dyn-card-texto');
+    text.innerHTML=letter.html;
+    const turn=node('div','rc-post-turn');
+    const i=group.indexOf(letter);
+    if(i>0)turn.append(button('← Anterior',()=>readPost(group[i-1],group)));
+    if(i+1<group.length)turn.append(button('Siguiente →',()=>readPost(group[i+1],group)));
+    open(letter.title,letterMeta(letter),text,turn);
+  }
+  function renderPosts(){
+    posts.replaceChildren();
+    if(letterError){
+      postStatus.textContent='No pudimos cargar las cartas.';
+      posts.append(button('Reintentar',()=>window.loadDynamicCartas()));return;
+    }
+    const q=fold(search.value.trim());
+    const group=letters.filter(letter=>letter.search.includes(q));
+    postStatus.textContent=group.length===1?'1 carta':group.length+' cartas';
+    if(!group.length){
+      postStatus.textContent=q?'No hay cartas con esas palabras.':'Aquí quedarán las cartitas que se escriban.';
+      if(q)posts.append(button('Ver todas',()=>{search.value='';renderPosts();}));
+    }
+    for(const letter of group){
+      const card=button('',()=>readPost(letter,group),'rc-post');
+      const more=node('span','rc-post-link','Leer carta');more.append(Rincon.icon('back'));
+      card.append(letterMeta(letter),node('strong','',letter.title),node('span','rc-post-preview',letter.text.slice(0,240)),more);
+      posts.append(card);
+    }
+  }
+  search.oninput=renderPosts;
+  $('rc-write-letter').onclick=()=>{
+    const form=node('form','rc-post-compose');
+    const title=field(form,'Título','text','',60);
+    const text=field(form,'Tu carta','textarea','',1000);
+    title.placeholder='Para mi persona favorita';
+    text.placeholder='Hoy quería decirte…';
+    submit(form,'Enviar carta',async()=>{
+      await window.saveSharedLetter(clean(title),clean(text));
+      search.value='';renderPosts();
+    });
+    open('Escribir carta',form);
+  };
   function photoPicker(form,chosen,required=false){
     const input=field(form,'Foto del álbum','select');
     input.append(new Option(required?'Selecciona una foto':'Sin foto',''));
@@ -191,10 +258,11 @@ window.Recuerdos = (() => {
       catch(err){feedback(err);}finally{send.disabled=false;}
     };
     const controls=node('div','rc-tools');
-    controls.append(button('Usar de portada',()=>{
+    if(!coverList.length) controls.append(button('Usar de portada',()=>{
       try{localStorage.setItem('portada-'+author(),id);}catch{}
       $('rc-cover-img').src=imageOf(el);modal.close();show('inicio');
-    }),button('Añadir al mapa',()=>{modal.close();selectedPhoto=id;show('mapa');startPin();}));
+    }));
+    controls.append(button('Añadir al mapa',()=>{modal.close();selectedPhoto=id;show('mapa');startPin();}));
     const heading=node('h3','rc-subhead','Comentarios');
     const more=node('details','rc-extra');
     more.append(node('summary','','Opciones de la foto'),controls);
@@ -207,12 +275,68 @@ window.Recuerdos = (() => {
     if(e.key==='ArrowRight')movePhoto(1);
   });
   modal.addEventListener('close',()=>{if(!modal.open)activePhoto=null;});
-  function cover(){
-    try{
-      const src=imageOf(photoFor(localStorage.getItem('portada-'+author())));
-      if(src)$('rc-cover-img').src=src;
-    }catch{}
+  const coverImage=$('rc-cover-img'), originalCover=coverImage.src, rotate=$('rc-rotate');
+  let coverList=[], coverDelay=5000, coverIndex=0, paused=false, coverTimer, coverRun=0;
+  const onCover=()=>document.body.classList.contains('rc-home') && current()==='inicio' && !document.hidden;
+  function setCover({fotos,segundos}) {
+    if(JSON.stringify(coverList)===JSON.stringify(fotos) && coverDelay===segundos*1000)return;
+    coverList=fotos;
+    coverDelay=segundos*1000;
+    coverIndex=0;
+    paused=false;
+    cover();
   }
+  function cover(){
+    clearTimeout(coverTimer);
+    const run=++coverRun;
+    rotate.hidden=coverList.length<2;
+    rotate.setAttribute('aria-label',paused?'Reanudar fotos de portada':'Pausar fotos de portada');
+    rotate.querySelector('path').setAttribute('d',paused?'M7 5 18 12 7 19Z':'M8 5v14M16 5v14');
+    if(!onCover())return;
+    if(!coverList.length){
+      let personal;
+      try{ personal=imageOf(photoFor(localStorage.getItem('portada-'+author()))); }catch{}
+      const src=personal || originalCover;
+      if(coverImage.getAttribute('src')!==src)coverImage.src=src;
+      return;
+    }
+    function advance(){
+      if(!paused && coverList.length>1 && run===coverRun && onCover()){
+        coverTimer=setTimeout(()=>{
+          coverIndex=(coverIndex+1)%coverList.length;
+          cover();
+        },coverDelay);
+      }
+    }
+    // Conservar la foto visible mientras carga la siguiente. Saltar enlaces rotos.
+    function display(attempt){
+      const src=coverList[coverIndex];
+      if(coverImage.src===src && coverImage.naturalWidth){ advance();return; }
+      const next=new Image();
+      next.onload=()=>{
+        if(run!==coverRun || !onCover())return;
+        if(coverImage.naturalWidth && coverImage.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+          const old=coverImage.cloneNode(false);
+          old.removeAttribute('id');
+          coverImage.after(old);
+          old.animate([{opacity:1},{opacity:0}],{duration:700,easing:'ease-in-out',fill:'forwards'})
+            .finished.then(()=>old.remove(),()=>old.remove());
+        }
+        coverImage.src=src;
+        advance();
+      };
+      next.onerror=()=>{
+        if(run!==coverRun || !onCover())return;
+        coverIndex=(coverIndex+1)%coverList.length;
+        if(attempt+1<coverList.length)display(attempt+1);
+        else {coverImage.src=originalCover;rotate.hidden=true;}
+      };
+      next.src=src;
+    }
+    display(0);
+  }
+  rotate.onclick=()=>{paused=!paused;cover();};
+  document.addEventListener('visibilitychange',cover);
   function upload(task){
     pendingTask=task||null;
     modal.close();show('panel');
@@ -428,7 +552,7 @@ window.Recuerdos = (() => {
     if(current()==='fechas')renderDates();
   },30000);
   document.addEventListener('rincon:tab',e=>{
-    if(e.detail==='inicio')cover();
+    cover();
     if(e.detail!=='mapa'){choosing=false;selectedPhoto='';$('rc-place-add').textContent='Agregar lugar';}
     if(e.detail==='mapa')requestAnimationFrame(initMap);
     if(e.detail==='fechas')renderDates();
@@ -436,5 +560,5 @@ window.Recuerdos = (() => {
   });
   refresh();renderDates();
   if(window._currentUser)connect(window._currentUser);
-  return {connect,refresh,openPhoto,uploaded,offer,decorateTask};
+  return {connect,refresh,openPhoto,uploaded,offer,decorateTask,setCover,setLetters};
 })();

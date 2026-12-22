@@ -7,22 +7,22 @@
    - fallback a caché si no hay red
    - no interceptar llamadas a Firebase / Google APIs */
 
-const CACHE_NAME = 'cartas-nupi-v10-editor';
+const CACHE_NAME = 'cartas-nupi-v11-portada';
 const CORE_ASSETS = [
   './',
   './index.html',
   './style.css?v=10',
   './script.js?v=9',
-  './firebase-integration.js?v=7',
-  './natito-editor.js?v=10',
-  './page-content.js?v=9',
+  './firebase-integration.js?v=11',
+  './natito-editor.js?v=11',
+  './page-content.js?v=11',
   './photo-upload-config.js?v=7',
   './photo-formats.js?v=7',
-  './photo-upload.js?v=7',
+  './photo-upload.js?v=11',
   './photo-converter.worker.js?v=6',
-  './polish.css?v=10',
+  './polish.css?v=11',
   './firebase-config.js?v=7',
-  './rincon.css?v=10','./tiempo.js?v=7','./rincon.js?v=10','./recuerdos.js?v=7',
+  './rincon.css?v=11','./tiempo.js?v=7','./rincon.js?v=11','./recuerdos.js?v=11',
   './vendor/leaflet/leaflet.js','./vendor/leaflet/leaflet.css',
   './vendor/fonts/caveat-latin-wght-normal.woff2',
   './vendor/fonts/playfair-display-latin-wght-normal.woff2',
