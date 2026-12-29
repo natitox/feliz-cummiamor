@@ -44,6 +44,12 @@
 .sk-setup small[role=status] {color:var(--rc-wine);font-weight:500}
 .sk-setup textarea {width:100%;font-size:16px}
 #rc-modal .sk-full {max-height:49dvh;object-fit:contain;width:100%;border-radius:14px}
+#rc-modal .sk-delete {color:#a21f3d;background:transparent;border-color:transparent;margin-bottom:0}
+.rc-night #rc-modal .sk-delete {color:#ffabc1}
+#rc-modal .sk-delete svg {width:19px;height:19px}
+#rc-modal .sk-confirm-delete {background:#aa2344;color:white;border-color:#aa2344}
+#rc-modal .sk-caution {font-size:.93rem;color:var(--rc-ink);margin:8px 0 16px}
+#rc-modal .sk-detail-note {margin:10px 0 14px;text-align:center}
 @media(max-width:350px){
   #tab-dibujos {padding-inline:10px}
   .sk-switch button {font-size:.79rem}

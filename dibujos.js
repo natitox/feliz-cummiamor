@@ -24,12 +24,12 @@
   function tell(text){info.textContent=text;}
   function controls(){
     $('sk-hint').hidden=dirty||!!base||!!stroke||!!editing;
-    $('sk-hint').textContent=tool==='fill'&&!erase?'Toca para pintar el fondo':'Dibuja algo para mí ♡';
+    $('sk-hint').textContent=tool==='fill'&&!erase?'Toca para rellenar el fondo':'Dibuja algo para mí ♡';
     $('sk-undo').disabled=sending||!undo.length;
     $('sk-clear').disabled=sending||(!dirty&&!base);
     $('sk-stickers').disabled=sending||!!stroke;
     send.disabled=sending||!dirty||!!stroke||!!editing;
-    send.lastChild.textContent=sending?'Enviando…':'Enviar dibujito';
+    send.lastChild.textContent=sending?'Enviando…':base?'Enviar versión':'Enviar dibujito';
     $('sk-pens').hidden=!!editing;$('sk-adjust').hidden=!editing;
     $('sk-erase').setAttribute('aria-pressed',String(erase));
     for(const b of shapes)b.setAttribute('aria-pressed',String(!erase&&b.dataset.shape===tool));
@@ -74,25 +74,72 @@
   for(const b of shapes)b.onclick=()=>{
     if(stroke||sending)return;
     tool=b.dataset.shape;erase=false;controls();
-    tell({pen:'',circle:'Arrastra desde el centro hacia el borde.',square:'Arrastra desde una esquina hacia la opuesta.',line:'Arrastra de un extremo al otro.',rect:'Arrastra de una esquina a la otra.',fill:'Elige un color y toca el lienzo para pintar el fondo.'}[tool]);
+    tell({pen:'',circle:'Arrastra desde el centro hacia el borde.',square:'Arrastra desde una esquina hacia la opuesta.',line:'Arrastra de un extremo al otro.',rect:'Arrastra de una esquina a la otra.',fill:'Toca dentro de una figura cerrada o en el fondo.'}[tool]);
   };
   const background=node('canvas');background.width=background.height=size;
   const radians=angle=>angle*Math.PI/180;
   function blank(image=null){
     base=image;backdrop=paper;layers=[];editing=drag=stroke=null;dirty=false;undo=[];erase=false;requestId='';tool='pen';
-    if(image){
-      // Las respuestas parten de un PNG plano. Separa el color del papel original.
-      base=node('canvas');base.width=base.height=size;
-      const p=base.getContext('2d');p.drawImage(image,0,0,size,size);
-      const pixels=p.getImageData(0,0,size,size),d=pixels.data;
-      for(let i=0;i<d.length;i+=4)if(d[i]===255&&d[i+1]===250&&d[i+2]===245)d[i+3]=0;
-      p.putImageData(pixels,0,0);
-    }
     paint();controls();
   }
   function remember(){
     if(undo.length>=12)undo.shift();
     undo.push({layers:layers.slice(),backdrop});requestId='';
+  }
+  // Visita cada píxel como máximo una vez. Los vecinos diagonales no cruzan el contorno.
+  const queue=new Uint32Array(size*size),visited=new Uint8Array(size*size);
+  function fillArea({x,y,color}){
+    const frame=ctx.getImageData(0,0,size,size),d=frame.data;
+    const seed=y*size+x,offset=seed*4;
+    const r=d[offset],g=d[offset+1],b=d[offset+2],rgb=parseInt(color.slice(1),16);
+    const red=rgb>>16,green=rgb>>8&255,blue=rgb&255;
+    if(r===red&&g===green&&b===blue)return false;
+    visited.fill(0);
+    let end=0;
+    // Conserva el suavizado de las curvas sin avanzar al otro lado del borde.
+    function tintEdge(j,k){
+      const dr=d[k]-r,dg=d[k+1]-g,db=d[k+2]-b;
+      const delta=dr*dr+dg*dg+db*db;
+      if(delta<100)return;
+      const t=((d[j]-r)*dr+(d[j+1]-g)*dg+(d[j+2]-b)*db)/delta;
+      if(t<=0||t>=1||Math.abs(d[j]-r-t*dr)>3||Math.abs(d[j+1]-g-t*dg)>3||Math.abs(d[j+2]-b-t*db)>3)return;
+      d[j]=red+(d[k]-red)*t;d[j+1]=green+(d[k+1]-green)*t;d[j+2]=blue+(d[k+2]-blue)*t;
+    }
+    function visit(i,step){
+      if(visited[i])return;
+      visited[i]=1;
+      const j=i*4;
+      if(Math.abs(d[j]-r)>5||Math.abs(d[j+1]-g)>5||Math.abs(d[j+2]-b)>5){
+        const next=i+step;
+        if(next>=0&&next<queue.length&&!visited[next]&&(Math.abs(step)===size||Math.abs(next%size-i%size)===1))tintEdge(j,next*4);
+        return;
+      }
+      queue[end++]=i;
+    }
+    visit(seed,0);
+    for(let n=0;n<end;n++){
+      const i=queue[n],col=i%size,j=i*4;
+      if(col>0)visit(i-1,-1);
+      if(col<size-1)visit(i+1,1);
+      if(i>=size)visit(i-size,-size);
+      if(i<queue.length-size)visit(i+size,size);
+      d[j]=red;d[j+1]=green;d[j+2]=blue;
+    }
+    ctx.putImageData(frame,0,0);
+    return true;
+  }
+  function fillAt(x,y){
+    const clamp=n=>Math.max(0,Math.min(size-1,Math.floor(n)));
+    if(!base&&!layers.length){
+      if(backdrop===ink)return;
+      remember();backdrop=ink;dirty=ink!==paper;
+      paint();
+    }else{
+      const fill={tool:'fill',x:clamp(x),y:clamp(y),color:ink};
+      if(!fillArea(fill))return;
+      remember();layers.push(fill);dirty=true;
+    }
+    controls();
   }
   function drawPen(line,start=0){
     ctx.fillStyle=ctx.strokeStyle=line.eraser?backdrop:line.color;
@@ -134,12 +181,18 @@
     ctx.fillStyle=backdrop;ctx.fillRect(0,0,size,size);
     if(base)ctx.drawImage(base,0,0,size,size);
     layers.forEach((layer,i)=>{
-      if(editing?.index===i)drawSticker(editing,true);
+      if(editing?.index===i)return;
       else if(layer.img)drawSticker(layer);
+      else if(layer.tool==='fill')fillArea(layer);
       else drawPen(layer);
     });
-    if(editing?.index===layers.length)drawSticker(editing,true);
+    if(editing){
+      // Al arrastrar un sticker basta con repintar la vista previa.
+      background.getContext('2d').drawImage(board,0,0);
+      previewSticker();
+    }
   }
+  function previewSticker(){ctx.drawImage(background,0,0);drawSticker(editing,true);}
   function edit(item,index){
     editing={...item,index};drag=null;
     $('sk-scale').value=item.side;$('sk-turn').value=item.angle;
@@ -152,7 +205,7 @@
       remember();
       const {index,...sticker}=editing;
       if(mode==='delete')layers.splice(index,1);else layers[index]=sticker;
-      dirty=layers.length>0||backdrop!==paper;erase=false;
+      dirty=layers.length>0||backdrop!==paper;erase=false;tool='pen';
     }
     editing=drag=null;paint();controls();
   }
@@ -165,8 +218,8 @@
   $('sk-place').onclick=()=>done('save');
   $('sk-remove').onclick=()=>done('delete');
   $('sk-cancel').onclick=()=>done('cancel');
-  $('sk-scale').oninput=()=>{editing.side=Number($('sk-scale').value);paint();};
-  $('sk-turn').oninput=()=>{editing.angle=Number($('sk-turn').value);paint();};
+  $('sk-scale').oninput=()=>{editing.side=Number($('sk-scale').value);previewSticker();};
+  $('sk-turn').oninput=()=>{editing.angle=Number($('sk-turn').value);previewSticker();};
   function point(e){
     const r=board.getBoundingClientRect();
     return [(e.clientX-r.left)*size/r.width,(e.clientY-r.top)*size/r.height];
@@ -185,10 +238,7 @@
     e.preventDefault();board.setPointerCapture(e.pointerId);tell('');
     const [x,y]=point(e);
     if(editing){drag={id:e.pointerId,dx:x-editing.x,dy:y-editing.y};return;}
-    if(!erase&&tool==='fill'){
-      if(backdrop!==ink){remember();backdrop=ink;dirty=layers.length>0||backdrop!==paper;paint();}
-      tool='pen';controls();return;
-    }
+    if(!erase&&tool==='fill'){fillAt(x,y);return;}
     stroke={id:e.pointerId,points:[[x,y]],color:erase?paper:ink,width:Number($('sk-width').value)*(erase?2:1),hit:erase?-1:hit(x,y)};
     stroke.eraser=erase;stroke.tool=erase?'pen':tool;
     if(stroke.tool==='pen')drawPen(stroke);
@@ -211,7 +261,7 @@
     if(drag?.id===e.pointerId){
       const [x,y]=point(e);
       editing.x=Math.min(size,Math.max(0,x-drag.dx));editing.y=Math.min(size,Math.max(0,y-drag.dy));
-      paint();return;
+      previewSticker();return;
     }
     if(stroke?.id!==e.pointerId)return;
     const points=e.getCoalescedEvents?.();
@@ -283,14 +333,48 @@
   }
   function detail(row){
     const img=picture(row);img.className='sk-full';
-    const reply=button(dirty||editing?'Reemplazar borrador y responder':'Dibujar encima',async()=>{
-      if(sending)return;
-      try{await img.decode();}catch{return;}
-      if(!modal.open||!img.isConnected)return;
+    const mine=row.author===me();
+    async function start(target){
+      if(sending||!modal.open)return;
+      try{await img.decode();}catch{$('rc-feedback').textContent='No se pudo abrir el dibujo.';return;}
+      if(!modal.open||!target.isConnected||!here())return;
       blank(img);modal.close();showEditor();window.scrollTo(0,0);
-      tell('Agrega tu parte. El original queda guardado.');
+      tell('Agrega tu parte y toca «Enviar versión». El original se conserva.');
+    }
+    const reply=button(mine?'Seguir en una copia':'Dibujar encima y responder',e=>{
+      if(!dirty&&!editing){start(e.currentTarget);return;}
+      open('¿Reemplazar tu borrador?',
+        node('p','sk-caution','Tienes un dibujo sin enviar. Si abres esta copia, perderás los cambios del lienzo. El dibujo de la galería se conserva.'),
+        button('Conservar mi borrador',()=>{modal.close();showEditor();},'rc-primary'),
+        button('Reemplazar y abrir copia',e=>start(e.currentTarget)));
     },'rc-primary','brush');
-    open(title(row),img,node('p','rc-note',dirty||editing?'Tienes un dibujo sin enviar. Al responder lo reemplazarás.':'Puedes responder sobre una copia.'),reply);
+    reply.disabled=sending;
+    open(title(row),img,node('p','rc-note sk-detail-note','Puedes dibujar sobre una copia. Solo aparecerá otra versión en la galería cuando la envíes.'),reply);
+    if(mine){
+      const remove=button('Eliminar dibujo',()=>confirmDelete(row),'rc-simple sk-delete');
+      remove.prepend($('sk-clear').querySelector('svg').cloneNode(true));
+      $('rc-body').append(remove);
+    }
+  }
+  function confirmDelete(row){
+    if(row.author!==me())return;
+    const cancel=button('Cancelar',()=>detail(row));
+    const remove=button('Eliminar para los dos',async()=>{
+      remove.disabled=cancel.disabled=true;
+      try{
+        await call('drawDelete',{n:row.n,ref:row.ref});
+      }catch(error){
+        if(error.status!==404){
+          remove.disabled=cancel.disabled=false;
+          if(remove.isConnected)$('rc-feedback').textContent='No se pudo eliminar. Revisa tu conexión y vuelve a intentarlo.';
+          return;
+        }
+      }
+      if(modal.open&&remove.isConnected)modal.close();
+      if(here()&&!$('sk-album').hidden){gallery();tell('Dibujo eliminado.');}
+    },'rc-primary sk-confirm-delete');
+    open('¿Eliminar este dibujo?',node('p','sk-caution','Se borrará de la galería de ambos. Las respuestas ya enviadas se conservan. Esta acción no se puede deshacer.'),
+      node('p','rc-note','Si aparece en el widget, desaparecerá cuando se actualice.'),remove,cancel);
   }
   async function gallery(append=false){
     const version=++loadId;
@@ -366,7 +450,7 @@
       generate,copyCode,manual,status,
       node('p','','3. En Scriptable, abre Dibujitos, toca ▶ y pega el código. Si pide permiso para conectarse a rincon-avisos.rincon-avisos.workers.dev, permítelo.'),
       node('p','','4. Mantén pulsada la pantalla de inicio → Editar → Agregar widget → Scriptable. Elige el cuadrado. En Editar widget selecciona «Dibujitos».'),
-      node('small','','Muestra el último dibujo que te enviaron. iOS decide cuándo actualizarlo. Para recibir avisos, activa Dibujitos en Más → Notificaciones.'),
+      node('small','','El widget solo muestra el último dibujo que te enviaron. Los tuyos están en «Nuestros dibujos». iOS decide cuándo actualizarlo. Para recibir avisos, activa Dibujitos en Más → Notificaciones.'),
       revoke);
     modal.addEventListener('close',()=>{code='';manual.value='';},{once:true});
     open('Widget del iPhone',panel);
