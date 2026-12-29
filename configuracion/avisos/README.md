@@ -18,4 +18,6 @@ El mismo buzón guarda los dibujos en SQLite y verifica la identidad de las dos 
 
 Cada persona abre **Más → Dibujitos → Widget**, copia el script en Scriptable y genera un código de un solo uso que vence en diez minutos. Al canjearlo, Scriptable guarda en el llavero un permiso de lectura para el último dibujo recibido. El servidor solo conserva resúmenes de los códigos y permisos. Un nuevo canje invalida el anterior de esa cuenta. **Desvincular mi widget** cancela también el código pendiente. iOS determina cuándo se refresca la imagen.
 
+Solo quien envió un dibujo puede eliminarlo de la galería compartida. El servidor comprueba la identidad y la referencia original antes de borrarlo. Las respuestas enviadas son dibujos independientes.
+
 Publica primero el Worker y luego la web. El script se copia desde la web. Si lo modificas, quienes ya lo tengan deben volver a copiarlo. El permiso de Scriptable sigue vigente hasta que se desvincule o se reemplace.

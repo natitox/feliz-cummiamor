@@ -29,7 +29,18 @@ test('Widget de lectura individual, canje único, vencimiento y baja',async()=>{
     const other=await link('natito');
     assert.equal((await latest(token)).data.latest.image,'natito');
     assert.equal((await latest(other)).data.latest.image,'snupi');
+    const [mine,theirs]=(await manage('snupi','drawList')).data.rows;
+    assert.equal(theirs.ref,null);
+    const remove={action:'drawDelete',n:mine.n,ref:mine.ref};
+    assert.equal((await book.manage('natito',remove)).status,404);
+    assert.equal((await book.manage('snupi',{...remove,ref:crypto.randomUUID()})).status,404);
+    assert.equal((await latest(other)).data.latest.image,'snupi');
+    assert.equal((await book.manage('snupi',remove)).data.deleted,true);
+    assert.equal((await latest(token)).data.latest.image,'natito');
+    assert.equal((await latest(other)).data.latest,null);
+    assert.equal((await book.manage('snupi',remove)).status,404);
     const next=await link('snupi');
+    assert.equal((await latest(next)).data.latest.image,'natito');
     assert.equal((await latest(token)).status,401);
     await manage('snupi','drawRevoke');
     assert.equal((await latest(next)).status,401);

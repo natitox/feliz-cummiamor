@@ -25,9 +25,15 @@ export class Sketchbook {
       case 'drawList': {
         const before=body.before??Number.MAX_SAFE_INTEGER;
         if(!Number.isSafeInteger(before)||before<=0)return fail(400);
-        const rows=this.sql.exec('SELECT n,author,created,image FROM drawings WHERE n<? ORDER BY n DESC LIMIT 9',before).toArray();
+        const rows=this.sql.exec('SELECT n,author,created,image,CASE WHEN author=? THEN ref END AS ref FROM drawings WHERE n<? ORDER BY n DESC LIMIT 9',name,before).toArray();
         const linked=!!this.one('SELECT owner FROM readers WHERE owner=? AND access IS NOT NULL',name);
         return ok({rows:rows.slice(0,8),more:rows.length>8,linked});
+      }
+      case 'drawDelete': {
+        // SQLite puede reutilizar n al borrar el último dibujo. La referencia evita borrar uno nuevo por error.
+        if(!Number.isSafeInteger(body.n)||body.n<=0||!validId(body.ref))return fail(400);
+        const row=this.one('DELETE FROM drawings WHERE author=? AND n=? AND ref=? RETURNING n',name,body.n,body.ref);
+        return row?ok({deleted:true}):fail(404);
       }
       case 'drawSend': {
         if(!validId(body.id)||!validImage(body.image))return fail(400);
