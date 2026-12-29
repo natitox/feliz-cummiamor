@@ -9,7 +9,7 @@ const collections={
   chat:['support_chat','from'], cartas:['cartas','autor'], fotos:['fotos','autor'],
   favoritos:['rincon_likes','by'], capsulas:['rincon_capsules','unlock']
 };
-export const kinds=[...Object.keys(collections),'aniversario'];
+export const kinds=[...Object.keys(collections),'aniversario','dibujos'];
 export const validId=id=>typeof id==='string' && /^[a-zA-Z0-9_-]{1,210}$/.test(id);
 export async function identity(token,keys=certificates){
   const {payload:p}=await jwtVerify(token,keys,{

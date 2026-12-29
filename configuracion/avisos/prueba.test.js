@@ -1,7 +1,43 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {Sketchbook} from './dibujos.js';
 import {generateKeyPair,SignJWT,base64url} from 'jose';
 import {identity,keys,nextMonth,record,send,subscription} from './servicio.js';
+
+test('Widget de lectura individual, canje único, vencimiento y baja',async()=>{
+  const db=new DatabaseSync(':memory:');
+  try{
+    const book=new Sketchbook({exec:(sql,...args)=>{
+      const rows=db.prepare(sql).all(...args);
+      return {toArray:()=>rows};
+    }});
+    const manage=(user,action)=>book.manage(user,{action});
+    const code=async user=>(await manage(user,'drawPair')).data.code;
+    const link=async user=>(await book.widget('pair',await code(user))).data.token;
+    const latest=key=>book.widget('latest',key);
+    const expired=await code('natito');
+    db.exec('UPDATE readers SET expires=0');
+    assert.equal((await book.widget('pair',expired)).status,401);
+    const invite=await code('snupi');
+    const token=(await book.widget('pair',invite)).data.token;
+    assert.equal((await book.widget('pair',invite)).status,401);
+    assert.equal((await latest(token)).data.latest,null);
+    for(const name of ['natito','snupi']){
+      db.prepare('INSERT INTO drawings(author,ref,created,image) VALUES(?,?,?,?)').run(name,crypto.randomUUID(),Date.now(),name);
+    }
+    const other=await link('natito');
+    assert.equal((await latest(token)).data.latest.image,'natito');
+    assert.equal((await latest(other)).data.latest.image,'snupi');
+    const next=await link('snupi');
+    assert.equal((await latest(token)).status,401);
+    await manage('snupi','drawRevoke');
+    assert.equal((await latest(next)).status,401);
+    assert.equal((await latest(other)).status,200);
+    assert.equal((await manage('nadie','drawList')).status,403);
+    assert.equal((await manage('natito','drawSend')).status,400);
+  }finally{db.close();}
+});
 
 test('Comprueba la firma, el proyecto y el usuario antes de elegir al destinatario', async()=>{
   const pair=await generateKeyPair('RS256');

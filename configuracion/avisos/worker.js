@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { Sketchbook } from './dibujos.js';
 import { identity, keys, subscription, record, send, kinds, nextMonth } from './servicio.js';
 
 const origin='https://natitox.github.io';
@@ -11,20 +12,34 @@ const reply=(status,data={})=>Response.json(data,{status,headers:cors});
 export default {
   async fetch(request,env){
     const path=new URL(request.url).pathname;
-    if(path==='/health' && request.method==='GET')return reply(200,{service:'rincon-avisos',version:1});
+    if(path==='/health' && request.method==='GET')return reply(200,{service:'rincon-avisos',version:2});
+    if(path==='/widget/pair'||path==='/widget/latest'){
+      if(request.method!=='POST')return reply(405);
+      const key=request.headers.get('authorization')?.match(/^Bearer ([a-f0-9]{32}|[a-f0-9]{48})$/)?.[1];
+      if(!key)return reply(401);
+      try{
+        const result=await env.BUZON.getByName('pareja').widget(path.slice(8),key);
+        return reply(result.status,result.data);
+      }catch{return reply(503);}
+    }
     if(request.headers.get('origin')!==origin || path!=='/v1')return reply(403);
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
     if(request.method!=='POST'||!request.headers.get('content-type')?.startsWith('application/json'))return reply(405);
-    if(Number(request.headers.get('content-length'))>5000)return reply(413);
+    if(Number(request.headers.get('content-length'))>181000)return reply(413);
     const token=request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1];
     if(!token)return reply(401);
     let name;
     try{name=await identity(token);}catch{return reply(401);}
     try{
       const text=await request.text();
-      if(text.length>5000)return reply(413);
+      if(text.length>181000)return reply(413);
       const body=JSON.parse(text);
       const box=env.BUZON.getByName('pareja');
+      if(body?.action==='drawSend'||['drawList','drawPair','drawRevoke'].includes(body?.action)){
+        const result=await box.draw(name,body);
+        return reply(result.status,result.data);
+      }
+      if(text.length>5000)return reply(413);
       if(body.action==='key')return reply(200,{key:await box.publicKey()});
       if(body.action==='event'){
         const event=await record(token,body.kind,body.id,name);
@@ -46,6 +61,7 @@ export class Buzon extends DurableObject {
   constructor(ctx,env){
     super(ctx,env);
     this.store=ctx.storage;
+    this.sketchbook=new Sketchbook(ctx.storage.sql);
     ctx.blockConcurrencyWhile(async()=>{
       this.state=await this.store.get('v1');
       if(!this.state){
@@ -55,6 +71,12 @@ export class Buzon extends DurableObject {
     });
   }
   publicKey(){return this.state.vapid.publicKey;}
+  async widget(action,token){return this.sketchbook.widget(action,token);}
+  async draw(name,body){
+    const result=await this.sketchbook.manage(name,body);
+    if(result.data.added)this.ctx.waitUntil(this.deliver('dibujos',name));
+    return result;
+  }
   async persist(){
     const s=this.state;
     if(!s.devices.some(d=>d.prefs.includes('aniversario')))s.month=0;
