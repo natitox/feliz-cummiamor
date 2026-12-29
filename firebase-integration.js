@@ -760,150 +760,265 @@ function initChat() {
   listenChatMessages();
 }
 
+const chatEl=id=>document.getElementById('chat-'+id);
+const photoMarker=/^\[foto-unica:([a-f0-9-]{36})\]$/;
+const otherUser=()=>window._currentUsername==='natito'?'snupi':'natito';
+let photoTimer=0,chatSending=false;
 function injectChatUI() {
-  if (document.getElementById('chat-widget')) return;
-  const isNatito = isNatitoUser();
-  const label = isNatito ? 'Chat con snupi' : 'Hablar con natito';
-  const html = `
-  <button id="chat-float-btn" class="chat-float-btn" onclick="toggleChat()" aria-label="Chat">
-    <span class="chat-float-icon">💬</span>
-    <span class="chat-badge" id="chat-badge"></span>
-  </button>
-  <div id="chat-widget" class="chat-widget" role="dialog" aria-label="Chat">
-    <div class="chat-header">
-      <span class="chat-header-avatar">${isNatito ? '🐱' : '🩷'}</span>
-      <span class="chat-header-title">${label}</span>
-      <button class="chat-close-btn" onclick="toggleChat()">✕</button>
-    </div>
-    <div class="chat-messages" id="chat-messages">
-      <div class="chat-empty-msg">Todavía no hay mensajes… di algo bonito 🌸</div>
-    </div>
-    <div class="chat-input-area">
-      <textarea id="chat-input" class="chat-input" placeholder="Escribe algo bonito… 💖" rows="1" onkeydown="chatKeydown(event)"></textarea>
-      <button class="chat-send-btn" onclick="sendChatMessage()" aria-label="Enviar">
-        <i class="fa-solid fa-paper-plane"></i>
-      </button>
-    </div>
-  </div>`;
-  document.body.insertAdjacentHTML('beforeend', html);
-  const badge=document.getElementById('chat-badge');
-  if(document.body.classList.contains('rc-home')) document.getElementById('rc-chat').append(badge);
+  if(chatEl('widget'))return;
+  document.body.insertAdjacentHTML('beforeend',`
+    <button id="chat-float-btn" class="chat-float-btn" onclick="toggleChat()" aria-label="Chat">
+      <span class="chat-badge" id="chat-badge"></span>
+    </button>
+    <dialog id="chat-widget" class="chat-widget" aria-labelledby="chat-name">
+      <header class="chat-header">
+        <button class="chat-close-btn" id="chat-close" aria-label="Volver" autofocus></button>
+        <span id="chat-avatar" aria-hidden="true"></span>
+        <strong id="chat-name"></strong>
+        <span class="chat-sign">Tú y yo</span>
+      </header>
+      <div class="chat-messages" id="chat-messages" role="log" aria-live="polite" aria-label="Conversación"></div>
+      <button id="chat-down" hidden>Ir al último mensaje ↓</button>
+      <div id="chat-status" role="status"></div>
+      <div class="chat-input-area">
+        <input id="chat-take" type="file" accept="image/*" capture="environment" hidden>
+        <input id="chat-pick" type="file" accept="image/*,.heic,.heif" hidden>
+        <button id="chat-camera" aria-label="Tomar foto de una sola vista" title="Tomar foto de una sola vista">
+          <svg class="rc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l2-3h4l2 3h3q3 0 3 3v8q0 3-3 3H5q-3 0-3-3V9q0-3 3-3zM16 12.5a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg>
+        </button>
+        <button id="chat-library" aria-label="Elegir foto de una sola vista" title="Elegir foto de una sola vista"></button>
+        <textarea id="chat-input" class="chat-input" rows="1" placeholder="Mensaje…" aria-label="Mensaje" enterkeyhint="send"></textarea>
+        <button id="chat-send" class="chat-send-btn" aria-label="Enviar" disabled>
+          <svg class="rc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 18-7-7 18-3-8zM11 13 21 3"/></svg>
+        </button>
+      </div>
+    </dialog>
+    <dialog id="chat-photo" aria-labelledby="chat-caption">
+      <header><h2 id="chat-caption"></h2><button id="chat-dismiss" aria-label="Cerrar foto"></button></header>
+      <img id="chat-image" alt="Foto de una sola vista" draggable="false">
+      <p id="chat-explain"></p>
+      <button id="chat-confirm" class="rc-primary">Enviar para ver una vez</button>
+    </dialog>`);
+  chatEl('float-btn').prepend(Rincon.icon('chat'));
+  chatEl('close').append(Rincon.icon('back'));
+  chatEl('library').append(Rincon.icon('photos'));
+  chatEl('dismiss').append(Rincon.icon('close'));
+  if(document.body.classList.contains('rc-home'))document.getElementById('rc-chat').append(chatEl('badge'));
+  chatEl('close').onclick=window.toggleChat;
+  chatEl('widget').oncancel=e=>{e.preventDefault();window.toggleChat();};
+  chatEl('widget').onclick=e=>{
+    if(!chatOpen||e.target!==e.currentTarget)return;
+    const r=e.currentTarget.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)window.toggleChat();
+  };
+  chatEl('input').oninput=adjustComposer;
+  chatEl('input').onkeydown=e=>{
+    if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();window.sendChatMessage();}
+  };
+  chatEl('send').onclick=window.sendChatMessage;
+  chatEl('send').onpointerdown=e=>e.preventDefault();
+  chatEl('down').onclick=chatBottom;
+  chatEl('messages').onscroll=()=>{chatEl('down').hidden=nearBottom();};
+  for(const event of ['resize','scroll'])window.visualViewport?.addEventListener(event,fitChat);
+  instantPhotos.init();
 }
-
-function getChatParticipants() {
-  return ['natito', 'snupi'];
+function fitChat(){
+  if(!chatOpen)return;
+  const end=nearBottom(),v=window.visualViewport,style=chatEl('widget').style;
+  style.setProperty('--chat-top',(v?.offsetTop||0)+'px');
+  style.setProperty('--chat-height',(v?.height||innerHeight)+'px');
+  if(end)chatBottom();
 }
-
-function isChatMessageAllowed(data) {
-  const users = getChatParticipants();
-  return users.includes(data.from) && users.includes(data.to);
+function nearBottom(){
+  const m=chatEl('messages');return m.scrollHeight-m.scrollTop-m.clientHeight<70;
 }
-
-window.toggleChat = function() {
-  const widget = document.getElementById('chat-widget');
-  if (!widget) return;
-  chatOpen = !chatOpen;
-  widget.classList.toggle('chat-widget-open', chatOpen);
-  if (chatOpen) {
-    chatNewCount = 0;
-    updateChatBadge();
-    markMessagesRead();
-    setTimeout(() => {
-      const msgs = document.getElementById('chat-messages');
-      if (msgs) msgs.scrollTop = msgs.scrollHeight;
-      const input = document.getElementById('chat-input');
-      if (input) input.focus();
-    }, 100);
+function chatBottom(){
+  const m=chatEl('messages');m.scrollTop=m.scrollHeight;chatEl('down').hidden=true;
+}
+function adjustComposer(){
+  const input=chatEl('input'),end=nearBottom();
+  input.style.height='auto';input.style.height=Math.min(input.scrollHeight+2,116)+'px';
+  chatEl('send').disabled=!input.value.trim()||chatSending;
+  if(end)chatBottom();
+}
+window.toggleChat=function(){
+  const widget=chatEl('widget');
+  if(!widget)return;
+  chatOpen=!chatOpen;
+  widget.classList.toggle('chat-widget-open',chatOpen);
+  document.documentElement.classList.toggle('in-chat',chatOpen);
+  if(!chatOpen){
+    clearInterval(photoTimer);instantPhotos.close();widget.close();return;
   }
+  chatEl('name').textContent=otherUser()==='snupi'?'Snupi':'Natito';
+  chatEl('avatar').className=otherUser()==='snupi'?'rc-snupi-pic':'rc-frog-pic';
+  chatNewCount=0;updateChatBadge();
+  widget.showModal();fitChat();adjustComposer();chatBottom();
+  markMessagesRead();instantPhotos.refresh();
+  photoTimer=setInterval(instantPhotos.refresh,30000);
 };
-
-window.chatKeydown = function(e) {
-  const input = e.target;
-  if (input) {
-    input.style.height = 'auto';
-    input.style.height = Math.min(input.scrollHeight, 120) + 'px';
-  }
-  if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault();
-    sendChatMessage();
-  }
+async function writeChat(text){
+  const from=window._currentUsername;
+  if(!['natito','snupi'].includes(from))throw Error();
+  const ref=await db.collection('support_chat').add({
+    from,to:otherUser(),text,createdAt:firebase.firestore.FieldValue.serverTimestamp(),read:false
+  });
+  window.Avisos?.event('chat',ref.id);
+}
+window.sendChatMessage=async function(){
+  const input=chatEl('input'),text=input?.value.trim();
+  if(!text||chatSending)return;
+  if(photoMarker.test(text)){chatEl('status').textContent='Usa el botón de la cámara para mandar una foto.';return;}
+  chatSending=true;chatEl('status').textContent='';input.value='';adjustComposer();chatBottom();
+  try{await writeChat(text);}
+  catch{
+    input.value=text+(input.value?'\n'+input.value:'');
+    chatEl('status').textContent='No se pudo enviar. Tu mensaje sigue aquí.';
+  }finally{chatSending=false;adjustComposer();}
 };
-
-window.sendChatMessage = async function() {
-  const input = document.getElementById('chat-input');
-  if (!input) return;
-
-  const text = input.value.trim();
-  if (!text) return;
-
-  input.value = '';
-  input.style.height = 'auto';
-
-  const from = window._currentUsername || 'anon';
-  const to = from === 'natito' ? 'snupi' : 'natito';
-
-  try {
-    const ref=await db.collection('support_chat').add({
-      from,
-      to,
-      text,
-      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-      read: false
-    });
-    window.Avisos?.event('chat',ref.id);
-  } catch (err) {
-    console.error('Error enviando mensaje:', err);
-    showToast('No se pudo enviar el mensaje 💔');
-  }
-};
-
-function listenChatMessages() {
-  if (chatUnsubscribe) chatUnsubscribe();
-
-  chatUnsubscribe = db.collection('support_chat')
-    .orderBy('createdAt', 'asc')
-    .onSnapshot(snap => {
-      const msgs = document.getElementById('chat-messages');
-      if (!msgs) return;
-
-      const me = window._currentUsername || '';
-      const docs = snap.docs.filter(doc => isChatMessageAllowed(doc.data() || {}));
-
-      if (!docs.length) {
-        msgs.innerHTML = '<div class="chat-empty-msg">Todavía no hay mensajes… ¡di algo bonito! 🌸</div>';
-        return;
+function listenChatMessages(){
+  chatUnsubscribe?.();
+  chatUnsubscribe=db.collection('support_chat').orderBy('createdAt','asc').onSnapshot(snap=>{
+    const msgs=chatEl('messages');
+    if(!msgs)return;
+    const me=window._currentUsername,keepEnd=nearBottom(),pos=msgs.scrollTop;
+    const {node}=Rincon,fragment=document.createDocumentFragment();
+    let day='',unread=0;
+    const today=new Date(),yesterday=new Date();yesterday.setDate(today.getDate()-1);
+    for(const doc of snap.docs){
+      const d=doc.data({serverTimestamps:'estimate'})||{};
+      const mine=d.from===me;
+      if(mine?d.to!==otherUser():d.to!==me||d.from!==otherUser())continue;
+      if(!mine&&!d.read)unread++;
+      const date=d.createdAt?.toDate?.()||new Date();
+      if(day!==date.toDateString()){
+        day=date.toDateString();
+        const label=day===today.toDateString()?'Hoy':day===yesterday.toDateString()?'Ayer':
+          date.toLocaleDateString('es-CL',{day:'numeric',month:'short',year:date.getFullYear()!==today.getFullYear()?'numeric':undefined});
+        fragment.append(node('div','chat-day',label));
       }
-
-      msgs.innerHTML = '';
-
-      docs.forEach(doc => {
-        const d = doc.data() || {};
-        const isMe = d.from === me;
-        const bubble = document.createElement('div');
-        bubble.className = `chat-bubble ${isMe ? 'chat-bubble-me' : 'chat-bubble-them'}`;
-        const time = d.createdAt?.toDate
-          ? d.createdAt.toDate().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })
-          : '';
-        bubble.innerHTML = `<div class="chat-bubble-text">${escapeHtml(d.text || '')}</div><div class="chat-bubble-meta"><span class="chat-time">${time}</span>${isMe && d.read ? '<span class="chat-read">✓✓</span>' : ''}</div>`;
-        msgs.appendChild(bubble);
-      });
-
-      msgs.scrollTop = msgs.scrollHeight;
-
-      const unread = docs.filter(doc => {
-        const d = doc.data() || {};
-        return d.to === me && !d.read;
-      });
-
-      if (!chatOpen) {
-        chatNewCount = unread.length;
-        updateChatBadge();
-      } else if (unread.length) {
-        markMessagesRead();
-      }
-
-    }, err => console.warn('listenChatMessages error:', err));
+      const bubble=node('div','chat-bubble chat-bubble-'+(mine?'me':'them'));
+      const id=photoMarker.exec(d.text)?.[1];
+      bubble.append(id?instantPhotos.tile(id,mine):node('div','chat-bubble-text',d.text||''));
+      const meta=node('div','chat-bubble-meta');
+      meta.append(node('time','chat-time',date.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hour12:false})));
+      if(mine&&!id)meta.append(node('span','chat-read',d.read?'✓✓':'✓'));
+      bubble.append(meta);fragment.append(bubble);
+    }
+    if(!fragment.childNodes.length)fragment.append(node('div','chat-empty-msg','Escríbele algo bonito ♡'));
+    msgs.replaceChildren(fragment);
+    if(keepEnd)chatBottom();else{msgs.scrollTop=pos;chatEl('down').hidden=nearBottom();}
+    chatNewCount=chatOpen?0:unread;updateChatBadge();
+    if(chatOpen){if(unread)markMessagesRead();instantPhotos.refresh();}
+  },()=>{chatEl('status').textContent='Se perdió la conexión con el chat.';});
 }
+// Firestore solo recibe una referencia. No hay una URL pública ni una miniatura en el historial.
+const instantPhotos=(()=>{
+  let version=0,check=0,busy=false,known=null,seen=new Set();
+  const api=(action,data)=>window.Avisos.request(action,data,25000);
+  const status=text=>{chatEl('status').textContent=text;};
+  function label(el){
+    const {id,mine}=el.dataset;
+    const expired=seen.has(id)||(known&&known.get(id)!==(mine==='yes'?window._currentUsername:otherUser()));
+    el.disabled=expired||mine==='yes';
+    el.lastChild.textContent=expired?'Foto no disponible':mine==='yes'?'Foto de una vista':'Ver foto una vez';
+  }
+  function tile(id,mine){
+    const el=Rincon.button('',()=>view(id),'chat-once');
+    el.dataset.id=id;el.dataset.mine=mine?'yes':'no';
+    el.append(Rincon.node('span','','1'),Rincon.node('b'));label(el);
+    return el;
+  }
+  function update(){chatEl('messages').querySelectorAll('.chat-once').forEach(label);}
+  async function refresh(){
+    if(!chatOpen||document.hidden||!chatEl('messages').querySelector('.chat-once'))return;
+    const ticket=++check;
+    try{
+      const {photos}=await api('photoList');
+      if(ticket!==check)return;
+      known=new Map(photos.map(p=>[p.id,p.author]));update();
+    }catch{/* Si se corta la conexión, el servidor sigue comprobando el acceso al abrir. */}
+  }
+  function close(){
+    version++;
+    const dialog=chatEl('photo');
+    chatEl('image').removeAttribute('src');
+    if(dialog.open)dialog.close();
+    chatEl('confirm').onclick=null;chatEl('confirm').hidden=true;
+  }
+  function display(text,explanation,src){
+    chatEl('caption').textContent=text;
+    chatEl('explain').textContent=explanation;
+    chatEl('image').src=src;chatEl('photo').showModal();
+  }
+  async function view(id){
+    if(busy||!chatOpen||document.hidden||chatEl('photo').open)return;
+    const ticket=++version;
+    busy=true;status('Abriendo foto…');
+    try{
+      const {image}=await api('photoOpen',{id});
+      seen.add(id);update();status('');
+      if(ticket!==version||!chatOpen||document.hidden)return;
+      display('Una sola vista','Al cerrar o salir de la app, la foto desaparecerá.','data:image/jpeg;base64,'+image);
+    }catch(e){
+      if(e.status===410){seen.add(id);update();status('Esta foto ya se abrió o venció.');}
+      else status('No se pudo cargar la foto. Revisa tu conexión.');
+    }finally{busy=false;}
+  }
+  async function compact(file){
+    const img=await Stickers.decode(file);
+    const c=Rincon.node('canvas'),ctx=c.getContext('2d');
+    for(const max of [1280,1024,800,640,480]){
+      const scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+      c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);
+      const image=c.toDataURL('image/jpeg',max>=1024?.82:.72).split(',')[1];
+      if(image&&image.length<=175000)return image;
+    }
+    throw Error();
+  }
+  async function preview(input){
+    const file=input.files[0];input.value='';
+    if(!file||busy||!chatOpen)return;
+    const ticket=++version;
+    busy=true;status('Preparando foto…');
+    try{
+      const image=await compact(file);
+      status('');
+      if(ticket!==version||!chatOpen||document.hidden)return;
+      const confirm=chatEl('confirm');
+      confirm.hidden=false;confirm.disabled=false;
+      confirm.onclick=()=>send(image);
+      display('Una sola vista','Se borra al abrirla o después de 24 horas sin abrir. Quien la reciba podrá hacer una captura.','data:image/jpeg;base64,'+image);
+    }catch{status('No se pudo preparar esa foto. Elige otra imagen.');}
+    finally{busy=false;}
+  }
+  async function send(image){
+    if(busy)return;
+    close();busy=true;status('Enviando foto…');
+    let id;
+    try{
+      ({id}=await api('photoSave',{image}));
+      known?.set(id,window._currentUsername);check++;
+      await writeChat('[foto-unica:'+id+']');
+      status('');chatBottom();
+    }catch(e){
+      if(id)api('photoCancel',{id}).catch(()=>{});
+      status(e.status===429?'Ya tienes 30 fotos pendientes de abrir.':'No se pudo enviar la foto. Vuelve a elegirla.');
+    }finally{busy=false;}
+  }
+  function init(){
+    chatEl('camera').onclick=()=>{if(!busy)chatEl('take').click();};
+    chatEl('library').onclick=()=>{if(!busy)chatEl('pick').click();};
+    for(const key of ['take','pick'])chatEl(key).onchange=e=>preview(e.target);
+    chatEl('dismiss').onclick=close;
+    chatEl('photo').oncancel=e=>{e.preventDefault();close();};
+    chatEl('image').oncontextmenu=e=>e.preventDefault();
+    window.addEventListener('pagehide',close);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)close();else refresh();});
+  }
+  return {init,close,refresh,tile};
+})();
 
 function markMessagesRead() {
   const me = window._currentUsername || '';

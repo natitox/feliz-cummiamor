@@ -1,0 +1,96 @@
+/* Conversación y música comparten los colores de la portada. */
+html.in-chat,html.in-chat body {overflow:hidden!important;overscroll-behavior:none}
+#chat-widget,#chat-photo,#music-player {font:400 1rem/1.45 var(--font-body);color:var(--rc-ink);border:1px solid var(--rc-stroke);box-shadow:0 18px 50px #46102524;background:var(--rc-paper)}
+#chat-widget,#chat-photo {padding:0;overflow:hidden;position:fixed;inset:0;width:min(475px,95vw);max-width:none;margin:auto;border-radius:26px;max-height:min(92dvh,var(--chat-height,100dvh))}
+#chat-widget {height:min(760px,90dvh);display:none}
+#chat-widget[open],#chat-photo[open] {display:flex;flex-direction:column}
+#chat-widget::backdrop,#chat-photo::backdrop {background:#210b2085;backdrop-filter:blur(5px)}
+#chat-widget button,#chat-photo button:not(.rc-primary),#music-player button {cursor:pointer;border:none;color:var(--rc-wine);display:grid;width:42px;height:42px;place-items:center;border-radius:50%;background:transparent;flex:none;padding:0;touch-action:manipulation}
+#chat-widget .chat-header,#chat-photo header {display:flex;align-items:center;color:var(--rc-wine);background:var(--rc-paper);border-bottom:1px solid var(--rc-stroke);padding:10px 17px 10px 6px;gap:9px;flex:none}
+#chat-widget #chat-close {margin-right:-6px}
+#chat-avatar {width:44px;height:44px;flex:none;border-radius:100%;box-shadow:0 0 0 1px var(--rc-stroke)}
+#chat-avatar.rc-frog-pic {background:white url('ranita-vaquera.webp') center 54% / 144% auto no-repeat}
+#chat-avatar.rc-snupi-pic {background:#f2bec8 url('img/foto9.jpg') center 35% / cover no-repeat}
+#chat-name {flex:1;letter-spacing:-.02em;font:600 1.34rem/1.2 var(--font-display)}
+.chat-sign {font:600 1.6rem/1 var(--font-script);color:var(--rc-rose);transform:rotate(-4deg)}
+#chat-messages {min-height:0;overscroll-behavior:contain;scrollbar-width:thin;padding:14px 15px;gap:5px;background:var(--rc-bg);overflow-anchor:none}
+#chat-messages>* {flex-shrink:0}
+#chat-messages .chat-empty-msg {font:500 1.5rem/1.4 var(--font-script);color:var(--rc-muted)}
+.chat-day {color:var(--rc-muted);text-align:center;font:500 .73rem/1.4 var(--font-body);padding:10px}
+#chat-messages .chat-bubble {padding:9px 13px 6px;box-shadow:0 2px 3px #58132e06;font-size:.94rem;border:1px solid var(--rc-stroke);background:var(--rc-paper);color:var(--rc-ink);animation:none}
+#chat-messages .chat-bubble-me {background:#b51e4b;color:white;border-color:transparent}
+.rc-night #chat-messages .chat-bubble-me {background:#763352;color:#fff5fa}
+#chat-messages .chat-bubble-meta {justify-content:end;margin-top:2px;line-height:1.2}
+#chat-messages :is(.chat-time,.chat-read) {color:inherit;opacity:.83;font-size:.68rem}
+#chat-messages .chat-bubble-me + .chat-bubble-them,#chat-messages .chat-bubble-them + .chat-bubble-me {margin-top:6px}
+#chat-widget #chat-down {margin:4px auto;padding:0 14px;width:auto;height:35px;border-radius:22px;background:var(--rc-soft);font:500 .78rem var(--font-body)}
+#chat-status {text-align:center;color:var(--rc-muted);font-size:.8rem}
+#chat-status:not(:empty) {padding:7px 12px}
+#chat-widget .chat-input-area {padding:9px;gap:2px;flex:none;background:var(--rc-paper);border-color:var(--rc-stroke)}
+#chat-widget .chat-input-area button {color:var(--rc-rose)}
+#chat-input {min-width:0;min-height:43px;height:43px;padding:9px 13px;line-height:1.44;font:400 16px/1.44 var(--font-body);border-radius:22px;border:1px solid var(--rc-stroke);margin:0 6px 0 4px;background:var(--rc-bg);color:var(--rc-ink)}
+#chat-input:focus {border-color:var(--rc-rose);outline:0}
+#chat-input::placeholder {color:var(--rc-muted);opacity:.84}
+#chat-widget #chat-send,#music-player #play-pause-btn,#music-player #music-mini {background:var(--rc-rose);color:var(--rc-paper);box-shadow:none}
+#chat-send:disabled {opacity:.48;cursor:default}
+#chat-widget .chat-once {width:auto;height:auto;min-height:42px;display:flex;gap:10px;font:500 .94rem/1.4 var(--font-body);color:inherit;padding:0;cursor:pointer;border-radius:0}
+#chat-widget .chat-once b {font-weight:500}
+#chat-widget .chat-once span {width:27px;height:27px;border:1.5px dashed currentColor;border-radius:50%;display:grid;place-items:center;font-size:.82rem}
+#chat-widget .chat-once:disabled {cursor:default}
+#chat-photo {padding:12px 16px 18px}
+#chat-photo header {padding:0 0 10px;border:none;justify-content:space-between}
+#chat-caption {margin:0;font:600 1.4rem/1.4 var(--font-display)}
+#chat-image {max-width:100%;min-height:0;flex:1 1 auto;object-fit:contain;border-radius:16px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#chat-photo p {font:400 .87rem/1.5 var(--font-body);color:var(--rc-muted);margin:12px auto 2px}
+#chat-photo .rc-primary {margin:14px 0 0}
+@media(max-width:640px),(max-height:540px){
+  #chat-widget {inset:var(--chat-top,0px) 0 auto;margin:0;width:100%;height:var(--chat-height,100dvh);max-height:none;border-radius:0;border:none}
+  #chat-widget .chat-header {padding-top:calc(7px + env(safe-area-inset-top));padding-bottom:7px}
+  #chat-widget .chat-input-area {padding-bottom:calc(9px + env(safe-area-inset-bottom))}
+  #chat-photo {max-height:calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+}
+@media(max-height:470px){
+  #chat-avatar {width:34px;height:34px}
+  #chat-widget .chat-header,#chat-widget .chat-input-area {padding-block:4px}
+}
+@media(max-width:350px){#chat-widget .chat-input-area {padding-inline:4px}#chat-widget .chat-input-area button {width:38px}}
+
+#music-player,.rc-home #music-player {width:min(414px,calc(100% - 24px));right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-height:calc(100dvh - 40px);z-index:1400;border-radius:23px;overflow-y:auto;overscroll-behavior:contain}
+.rc-home #music-player {right:max(12px,calc(50% - 390px));bottom:calc(var(--rc-bar) + 9px);max-height:calc(100dvh - var(--rc-bar) - 34px)}
+#music-player .music-header {display:flex;padding:12px 8px 12px 14px;gap:0;position:sticky;top:0;z-index:2;background:var(--rc-paper);cursor:auto;border:none}
+#music-player #music-summary {flex:1;min-width:0;display:flex;align-items:center;text-align:left;height:auto;width:auto;border-radius:10px;gap:11px}
+#music-note {display:block;flex:0 0 49px}
+#music-note svg {width:100%;display:block;fill:#521b35}
+#music-note circle:not(:first-child) {fill:none;stroke:#f099af;stroke-width:.6;opacity:.48}
+#music-note circle:nth-child(4) {fill:#ef92ad}
+#music-note path {fill:white}
+.music-label {display:flex;min-width:0;flex-direction:column}
+.music-label>span {font:600 clamp(1.22rem,5.7vw,1.57rem)/1.1 var(--font-script);color:var(--rc-rose)}
+#music-title-txt {font:600 .9rem/1.65 var(--font-body);white-space:nowrap;color:var(--rc-wine)}
+#music-player :is(#rc-music-close,#music-chevron) {width:36px}
+#music-player #music-mini {width:38px;height:38px;margin-inline:4px;font-size:.86rem}
+#music-player #music-summary[aria-expanded=true]+#music-mini {display:none}
+#music-player .music-body {display:flex;flex-direction:column;max-height:none;padding:0 15px 13px}
+#music-player .music-body.collapsed,#music-player #mp3-player {display:none!important}
+#music-progress {order:-2;display:flex;align-items:center;gap:8px;color:var(--rc-muted);font:500 .71rem/1.35 var(--font-body);font-variant-numeric:tabular-nums}
+#music-seek {flex:1;min-width:0;accent-color:var(--rc-rose);height:28px;cursor:pointer}
+#music-player .music-controls {order:-1;gap:20px;align-items:center;padding:3px 0 13px}
+#music-player .mc-btn {font-size:1.1rem}
+#music-player #play-pause-btn {width:49px;height:49px}
+#music-playlist {position:relative;max-height:min(33dvh,242px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;margin:0;counter-reset:song;border-top:1px solid var(--rc-stroke);padding-top:8px}
+#music-playlist .playlist-item {display:flex;gap:12px;align-items:center;font:400 .86rem/1.45 var(--font-body);min-height:46px;padding:10px 13px;border-radius:13px;color:var(--rc-ink);overflow-wrap:anywhere}
+#music-playlist .playlist-item::before {counter-increment:song;content:counter(song,decimal-leading-zero);font-size:.74rem;color:var(--rc-muted);font-variant-numeric:tabular-nums}
+#music-playlist .playlist-item:is(:hover,.active) {background:var(--rc-soft);color:var(--rc-rose)}
+#music-playlist .active {font-weight:600}
+#music-playlist .active::after {margin-left:auto;content:"♫";font-size:1rem}
+#music-float-btn {background:var(--rc-paper);border:1px solid var(--rc-stroke);color:var(--rc-rose)}
+@media(max-width:365px){
+  #music-note {flex-basis:36px}
+  .music-label>span {font-size:1.05rem}
+  #music-player #music-summary {gap:6px}
+  #music-title-txt {font-size:.79rem}
+}
+@media(prefers-reduced-motion:no-preference){
+  #music-player.playing #music-note {animation:rincon-vinyl 8s linear infinite}
+  @keyframes rincon-vinyl{to{transform:rotate(360deg)}}
+}

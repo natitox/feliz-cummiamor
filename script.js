@@ -848,9 +848,24 @@ function initScrollReveal() {
 ═══════════════════════════════════════ */
 function updatePlaylistNames() {
   document.querySelectorAll('.playlist-item').forEach((item, i) => {
-    const icon = item.querySelector('i');
-    if (icon) { item.innerHTML = ''; item.appendChild(icon.cloneNode(true)); item.append(CONFIG.SONG_NAMES[i] || 'Canción ' + (i + 1)); }
+    item.textContent=CONFIG.SONG_NAMES[i]||'Canción '+(i+1);
+    item.setAttribute('role','button');item.tabIndex=0;
+    item.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();item.click();}};
   });
+  showPlayingSong();
+}
+
+function showPlayingSong(){
+  const items=document.querySelectorAll('.playlist-item');
+  items.forEach((item,i)=>{
+    item.classList.toggle('active',i===state.currentSong);
+    item.setAttribute('aria-current',String(i===state.currentSong));
+  });
+  const current=items[state.currentSong];
+  const label=document.getElementById('music-title-txt');
+  if(label&&current){label.textContent=current.textContent;label.title=current.textContent;}
+  const list=document.getElementById('music-playlist');
+  if(list&&current&&list.clientHeight)list.scrollTop=current.offsetTop-(list.clientHeight-current.offsetHeight)/2;
 }
 
 function showMusicControls() {
@@ -874,6 +889,8 @@ function toggleMusicExpand() {
   state.musicExpanded = !state.musicExpanded;
   body.classList.toggle('collapsed', !state.musicExpanded);
   if (chevron) chevron.classList.toggle('rotated', !state.musicExpanded);
+  for(const id of ['music-summary','music-chevron'])document.getElementById(id).setAttribute('aria-expanded',String(state.musicExpanded));
+  if(state.musicExpanded)showPlayingSong();
 }
 
 function playSong(index) {
@@ -884,7 +901,7 @@ function playSong(index) {
   state.currentSong = index;
   state.isPlaying   = true;
 
-  document.querySelectorAll('.playlist-item').forEach((item, i) => item.classList.toggle('active', i === index));
+  showPlayingSong();
 
   const mp3path = mp3s[index] || '';
   const wrapper = document.getElementById('yt-wrapper');
@@ -904,8 +921,7 @@ function playSong(index) {
     if (wrapper && iframe) { wrapper.style.display = 'block'; iframe.src = `https://www.youtube.com/embed/${ids[index]}?autoplay=1&enablejsapi=1`; }
   }
 
-  const icon = document.getElementById('play-icon');
-  if (icon) icon.classList.replace('fa-play', 'fa-pause');
+  syncAudioIcon(true);
 }
 
 function togglePlay() {
@@ -918,9 +934,7 @@ function togglePlay() {
     const wrapper = document.getElementById('yt-wrapper');
     if (iframe)  iframe.src = '';
     if (wrapper) wrapper.style.display = 'none';
-    const icon = document.getElementById('play-icon');
-    if (icon) icon.classList.replace('fa-pause', 'fa-play');
-    state.isPlaying = false;
+    syncAudioIcon(false);
   }
 }
 
@@ -930,10 +944,29 @@ function playRandomSong() { setTimeout(() => playSong(Math.floor(Math.random() *
 
 function syncAudioIcon(playing) {
   state.isPlaying=playing;
-  const cls=document.getElementById('play-icon')?.classList;
-  cls?.toggle('fa-pause',playing);cls?.toggle('fa-play',!playing);
+  document.getElementById('music-player')?.classList.toggle('playing',playing);
+  for(const button of document.querySelectorAll('#music-mini,#play-pause-btn')){
+    const cls=button.querySelector('i').classList;
+    cls.toggle('fa-pause',playing);cls.toggle('fa-play',!playing);
+    button.setAttribute('aria-label',playing?'Pausar':'Reproducir');
+  }
 }
 const songPlayer=document.getElementById('mp3-player');
+const songSeek=document.getElementById('music-seek');
+function musicTime(n){
+  return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
+}
+function musicProgress(){
+  const length=Number.isFinite(songPlayer.duration)?songPlayer.duration:0;
+  songSeek.disabled=!length;songSeek.max=length||1;songSeek.value=songPlayer.currentTime||0;
+  songSeek.setAttribute('aria-valuetext',musicTime(+songSeek.value));
+  document.getElementById('music-now').textContent=musicTime(+songSeek.value);
+  document.getElementById('music-total').textContent=length?musicTime(length):'–:––';
+}
+if(songPlayer&&songSeek){
+  for(const event of ['timeupdate','loadedmetadata','emptied','durationchange'])songPlayer.addEventListener(event,musicProgress);
+  songSeek.oninput=()=>{if(!songSeek.disabled){songPlayer.currentTime=Number(songSeek.value);musicProgress();}};
+}
 songPlayer?.addEventListener('play',()=>syncAudioIcon(true));
 songPlayer?.addEventListener('pause',()=>syncAudioIcon(false));
 songPlayer?.addEventListener('ended',nextSong);

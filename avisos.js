@@ -30,7 +30,7 @@ window.Avisos=(()=>{
     const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),timeout);
     try{
       const response=await fetch(api,{
-        method:'POST',redirect:'error',cache:'no-store',credentials:'omit',signal:ctrl.signal,keepalive:action!=='drawSend',
+        method:'POST',redirect:'error',cache:'no-store',credentials:'omit',signal:ctrl.signal,keepalive:!['drawSend','photoSave'].includes(action),
         headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
         body:JSON.stringify({action,...values})
       });

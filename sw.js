@@ -7,13 +7,13 @@
    - fallback a caché si no hay red
    - no interceptar llamadas a Firebase / Google APIs */
 
-const CACHE_NAME = 'cartas-nupi-v14-dibujos';
+const CACHE_NAME = 'cartas-nupi-v15-stickers';
 const CORE_ASSETS = [
   './',
   './index.html',
   './style.css?v=10',
-  './script.js?v=9',
-  './firebase-integration.js?v=12',
+  './script.js?v=15',
+  './firebase-integration.js?v=15','./encuentro.css?v=15',
   './natito-editor.js?v=12',
   './page-content.js?v=11',
   './photo-upload-config.js?v=7',
@@ -23,13 +23,13 @@ const CORE_ASSETS = [
   './polish.css?v=11',
   './firebase-config.js?v=7',
   './rincon.css?v=13','./menu-ilustrado.webp','./tiempo.js?v=7','./rincon.js?v=14','./recuerdos.js?v=12',
-  './dibujos.js?v=14','./dibujos.css?v=14','./Dibujitos.scriptable.js?v=14',
+  './dibujos.js?v=15','./dibujos.css?v=15','./stickers.js?v=15','./Dibujitos.scriptable.js?v=14',
   './vendor/leaflet/leaflet.js','./vendor/leaflet/leaflet.css',
   './vendor/fonts/caveat-latin-wght-normal.woff2',
   './vendor/fonts/playfair-display-latin-wght-normal.woff2',
   './vendor/fonts/playfair-display-latin-wght-italic.woff2',
   './login.html',
-  './avisos.js?v=14','./ranita-vaquera.webp','./manifest.json'
+  './avisos.js?v=15','./ranita-vaquera.webp','./manifest.json'
 ];
 
 self.addEventListener('install', event => {
