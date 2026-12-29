@@ -8,6 +8,7 @@ window.Rincon = (() => {
     return el;
   }
   const paths = {
+    brush:'M9 12 19 2a2 2 0 0 1 3 3L12 15M9 12l3 3c0 5-4 7-10 6 3-2 1-9 7-9Z',
     bell:'M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8ZM10 21a3 3 0 0 0 4 0M12 2v1',
     moon:'M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z',
     sun:'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
@@ -76,7 +77,7 @@ window.Rincon = (() => {
     $('rc-clock').textContent=Tiempo.pad(h)+' h   '+Tiempo.pad(m)+' min   '+Tiempo.pad(s)+' s';
   }
   const labels={inicio:'Portada',album:'Galería',mapa:'Mapa de recuerdos',lista:'Lista de cositas',
-    fechas:'Nuestras fechas',capsula:'Cápsula del tiempo',mas:'Más',carta:'Mi carta',cartas:'Cartas',panel:'Panel'};
+    fechas:'Nuestras fechas',capsula:'Cápsula del tiempo',mas:'Más',carta:'Mi carta',cartas:'Cartas',panel:'Panel',dibujos:'Dibujitos'};
   let tab='inicio', interval;
   function show(target) {
     if(!Object.hasOwn(labels,target))return;
@@ -95,7 +96,7 @@ window.Rincon = (() => {
     $('rc-chat').hidden=target!=='inicio';
     $('rc-theme').hidden=target==='album';
     $('rc-edit').hidden=!window._currentUser||!isNatitoUser();
-    const selected=({carta:'inicio',capsula:'mas',fechas:'mas',panel:'mas'})[target]||target;
+    const selected=({carta:'inicio',capsula:'mas',fechas:'mas',panel:'mas',dibujos:'mas'})[target]||target;
     document.querySelectorAll('.rc-bottom button').forEach(el=>{
       if(el.dataset.tab===selected)el.setAttribute('aria-current','page');
       else el.removeAttribute('aria-current');
