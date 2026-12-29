@@ -12,7 +12,7 @@ const reply=(status,data={})=>Response.json(data,{status,headers:cors});
 export default {
   async fetch(request,env){
     const path=new URL(request.url).pathname;
-    if(path==='/health' && request.method==='GET')return reply(200,{service:'rincon-avisos',version:2});
+    if(path==='/health' && request.method==='GET')return reply(200,{service:'rincon-avisos',version:3});
     if(path==='/widget/pair'||path==='/widget/latest'){
       if(request.method!=='POST')return reply(405);
       const key=request.headers.get('authorization')?.match(/^Bearer ([a-f0-9]{32}|[a-f0-9]{48})$/)?.[1];
@@ -35,6 +35,10 @@ export default {
       if(text.length>181000)return reply(413);
       const body=JSON.parse(text);
       const box=env.BUZON.getByName('pareja');
+      if(['photoSave','photoList','photoOpen','photoCancel'].includes(body?.action)){
+        const result=await box.photo(name,body);
+        return reply(result.status,result.data);
+      }
       if(body?.action==='drawSend'||['drawList','drawPair','drawRevoke'].includes(body?.action)){
         const result=await box.draw(name,body);
         return reply(result.status,result.data);
@@ -61,6 +65,8 @@ export class Buzon extends DurableObject {
   constructor(ctx,env){
     super(ctx,env);
     this.store=ctx.storage;
+    this.sql=ctx.storage.sql;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS instant_photos (id TEXT PRIMARY KEY, author TEXT NOT NULL, expires INTEGER NOT NULL, image TEXT NOT NULL)');
     this.sketchbook=new Sketchbook(ctx.storage.sql);
     ctx.blockConcurrencyWhile(async()=>{
       this.state=await this.store.get('v1');
@@ -77,11 +83,38 @@ export class Buzon extends DurableObject {
     if(result.data.added)this.ctx.waitUntil(this.deliver('dibujos',name));
     return result;
   }
+  async photo(name,{action,id,image}){
+    const now=Date.now();
+    this.sql.exec('DELETE FROM instant_photos WHERE expires<=?',now);
+    if(action==='photoList'){
+      return {status:200,data:{photos:this.sql.exec('SELECT id,author,expires FROM instant_photos').toArray()}};
+    }
+    if(action==='photoSave'){
+      if(typeof image!=='string'||image.length<100||image.length>175000||image.length%4||
+        !image.startsWith('/9j/')||!/^[A-Za-z0-9+/]+={0,2}$/.test(image))return {status:400};
+      if(this.sql.exec('SELECT count(*) AS n FROM instant_photos WHERE author=?',name).one().n>=30)return {status:429};
+      const key=crypto.randomUUID();
+      this.sql.exec('INSERT INTO instant_photos VALUES(?,?,?,?)',key,name,now+86400000,image);
+      await this.persist();
+      return {status:200,data:{id:key}};
+    }
+    if(typeof id!=='string'||id.length!==36)return {status:400};
+    if(action==='photoCancel'){
+      this.sql.exec('DELETE FROM instant_photos WHERE id=? AND author=?',id,name);
+      return {status:200,data:{}};
+    }
+    if(action!=='photoOpen')return {status:400};
+    // La lectura y el borrado son una sola operación, incluso con dos teléfonos.
+    const other=name==='snupi'?'natito':'snupi';
+    const [photo]=this.sql.exec('DELETE FROM instant_photos WHERE id=? AND author=? AND expires>? RETURNING image',id,other,now).toArray();
+    return photo?{status:200,data:photo}:{status:410};
+  }
   async persist(){
     const s=this.state;
     if(!s.devices.some(d=>d.prefs.includes('aniversario')))s.month=0;
     else if(!s.month)s.month=nextMonth(Date.now());
-    const next=s.pending.reduce((t,e)=>Math.min(t,e.at),s.month||Infinity);
+    const firstPhoto=this.sql.exec('SELECT min(expires) AS at FROM instant_photos').one().at;
+    const next=s.pending.reduce((t,e)=>Math.min(t,e.at),Math.min(s.month||Infinity,firstPhoto||Infinity));
     await Promise.all([this.store.put('v1',s),Number.isFinite(next)?this.store.setAlarm(next):this.store.deleteAlarm()]);
   }
   async device(name,action,sub,prefs){
@@ -144,6 +177,7 @@ export class Buzon extends DurableObject {
   }
   async alarm(){
     const s=this.state,now=Date.now();
+    this.sql.exec('DELETE FROM instant_photos WHERE expires<=?',now);
     const due=s.pending.filter(item=>item.at<=now);
     const month=s.month&&s.month<=now?s.month:0;
     if(due.length && !(await this.deliver('capsulas')))throw Error('Reintentar cápsula');
