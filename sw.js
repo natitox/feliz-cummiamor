@@ -7,7 +7,7 @@
    - fallback a caché si no hay red
    - no interceptar llamadas a Firebase / Google APIs */
 
-const CACHE_NAME = 'cartas-nupi-v13-menu';
+const CACHE_NAME = 'cartas-nupi-v14-dibujos';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -22,13 +22,14 @@ const CORE_ASSETS = [
   './photo-converter.worker.js?v=6',
   './polish.css?v=11',
   './firebase-config.js?v=7',
-  './rincon.css?v=13','./menu-ilustrado.webp','./tiempo.js?v=7','./rincon.js?v=12','./recuerdos.js?v=12',
+  './rincon.css?v=13','./menu-ilustrado.webp','./tiempo.js?v=7','./rincon.js?v=14','./recuerdos.js?v=12',
+  './dibujos.js?v=14','./dibujos.css?v=14','./Dibujitos.scriptable.js?v=14',
   './vendor/leaflet/leaflet.js','./vendor/leaflet/leaflet.css',
   './vendor/fonts/caveat-latin-wght-normal.woff2',
   './vendor/fonts/playfair-display-latin-wght-normal.woff2',
   './vendor/fonts/playfair-display-latin-wght-italic.woff2',
   './login.html',
-  './avisos.js?v=12','./ranita-vaquera.webp','./manifest.json'
+  './avisos.js?v=14','./ranita-vaquera.webp','./manifest.json'
 ];
 
 self.addEventListener('install', event => {
@@ -104,6 +105,7 @@ self.addEventListener('message', event => {
 });
 
 const textosAviso = {
+  dibujos:'Te hicieron un dibujito 🎨',
   chat:'Tienes un mensaje nuevo 💬',
   cartas:'Te escribieron una carta 💌',
   fotos:'Hay una foto nueva en el álbum 📷',

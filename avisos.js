@@ -4,6 +4,7 @@ window.Avisos=(()=>{
   const {$,node,button,open,modal}=Rincon;
   const labels={
     chat:['Mensajes','chat','chat'],cartas:['Cartas','mail','cartas'],
+    dibujos:['Dibujitos','brush','dibujos'],
     fotos:['Fotos nuevas','photos','album'],favoritos:['Me gusta en fotos','heart','album'],
     capsulas:['Cápsulas desbloqueadas','time','capsula'],aniversario:['Cada 26 a las 19:00','calendar','fechas']
   };
@@ -29,7 +30,7 @@ window.Avisos=(()=>{
     const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),timeout);
     try{
       const response=await fetch(api,{
-        method:'POST',redirect:'error',cache:'no-store',credentials:'omit',signal:ctrl.signal,keepalive:true,
+        method:'POST',redirect:'error',cache:'no-store',credentials:'omit',signal:ctrl.signal,keepalive:action!=='drawSend',
         headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
         body:JSON.stringify({action,...values})
       });
@@ -164,6 +165,7 @@ window.Avisos=(()=>{
     if(dest==='prueba'){Rincon.show('mas');settings();return;}
     if(dest==='album')window.loadDynamicAlbum?.().catch(()=>{});
     Rincon.show(dest);
+    if(dest==='dibujos')document.dispatchEvent(new Event('rincon:dibujo-recibido'));
   }
   function received(kind){
     pending=Object.hasOwn(labels,kind)?labels[kind][2]:kind==='prueba'?'prueba':'inicio';
@@ -188,8 +190,14 @@ window.Avisos=(()=>{
       try{const sub=await current();if(sub)await sub.unsubscribe();}catch{}
       return;
     }
-    prefs={...defaults(),...previous.prefs};active=previous.active&&Notification.permission==='granted';
+    prefs={...defaults(),dibujos:!previous.active,...previous.prefs};active=previous.active&&Notification.permission==='granted';
     if(active)sync().catch(()=>{});
   }
-  return {start,event,capsules,logout};
+  window.addEventListener('hashchange',()=>{
+    if(installed&&location.hash==='#aviso-dibujos'){
+      history.replaceState(null,'',location.pathname+location.search);
+      received('dibujos');
+    }
+  });
+  return {start,event,capsules,logout,request};
 })();
