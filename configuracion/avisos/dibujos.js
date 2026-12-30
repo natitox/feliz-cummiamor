@@ -15,9 +15,13 @@ export class Sketchbook {
     this.sql=sql;
     sql.exec('CREATE TABLE IF NOT EXISTS drawings (n INTEGER PRIMARY KEY, author TEXT NOT NULL, ref TEXT NOT NULL, created INTEGER NOT NULL, image TEXT NOT NULL, UNIQUE(author,ref))');
     sql.exec('CREATE INDEX IF NOT EXISTS idx_draw_author ON drawings(author,n DESC)');
+    sql.exec('CREATE TABLE IF NOT EXISTS widget_choice (owner TEXT PRIMARY KEY, ref TEXT NOT NULL)');
     sql.exec('CREATE TABLE IF NOT EXISTS readers (owner TEXT PRIMARY KEY, code TEXT, expires INTEGER, access TEXT)');
   }
   one(query,...params){return this.sql.exec(query,...params).toArray()[0];}
+  chosen(owner){
+    return this.one('SELECT d.n,d.created FROM drawings d JOIN widget_choice w ON w.ref=d.ref WHERE w.owner=? AND d.author=?',owner,other(owner))||null;
+  }
   async manage(name,body){
     if(name!=='natito'&&name!=='snupi')return fail(403);
     const now=Date.now();
@@ -27,7 +31,18 @@ export class Sketchbook {
         if(!Number.isSafeInteger(before)||before<=0)return fail(400);
         const rows=this.sql.exec('SELECT n,author,created,image,CASE WHEN author=? THEN ref END AS ref FROM drawings WHERE n<? ORDER BY n DESC LIMIT 9',name,before).toArray();
         const linked=!!this.one('SELECT owner FROM readers WHERE owner=? AND access IS NOT NULL',name);
-        return ok({rows:rows.slice(0,8),more:rows.length>8,linked});
+        return ok({rows:rows.slice(0,8),more:rows.length>8,linked,pinned:this.chosen(name)});
+      }
+      case 'drawPin': {
+        if(body.n===0){
+          this.sql.exec('DELETE FROM widget_choice WHERE owner=?',name);
+          return ok({pinned:null});
+        }
+        if(!Number.isSafeInteger(body.n)||body.n<1||!Number.isSafeInteger(body.created))return fail(400);
+        const row=this.one('SELECT ref FROM drawings WHERE n=? AND created=? AND author=?',body.n,body.created,other(name));
+        if(!row)return fail(404);
+        this.sql.exec('INSERT INTO widget_choice(owner,ref) VALUES(?,?) ON CONFLICT(owner) DO UPDATE SET ref=excluded.ref',name,row.ref);
+        return ok({pinned:this.chosen(name)});
       }
       case 'drawDelete': {
         // SQLite puede reutilizar n al borrar el último dibujo. La referencia evita borrar uno nuevo por error.
@@ -65,7 +80,9 @@ export class Sketchbook {
     }
     const user=this.one('SELECT owner FROM readers WHERE access=?',hash);
     if(!user)return fail(401);
-    const latest=this.one('SELECT n,image FROM drawings WHERE author=? ORDER BY n DESC LIMIT 1',other(user.owner));
+    const pinned=this.chosen(user.owner);
+    const latest=pinned?this.one('SELECT n,image FROM drawings WHERE n=? AND author=?',pinned.n,other(user.owner)):
+      this.one('SELECT n,image FROM drawings WHERE author=? ORDER BY n DESC LIMIT 1',other(user.owner));
     return ok({latest:latest||null});
   }
 }
