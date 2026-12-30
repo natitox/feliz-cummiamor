@@ -15,12 +15,12 @@ export class Sketchbook {
     this.sql=sql;
     sql.exec('CREATE TABLE IF NOT EXISTS drawings (n INTEGER PRIMARY KEY, author TEXT NOT NULL, ref TEXT NOT NULL, created INTEGER NOT NULL, image TEXT NOT NULL, UNIQUE(author,ref))');
     sql.exec('CREATE INDEX IF NOT EXISTS idx_draw_author ON drawings(author,n DESC)');
-    sql.exec('CREATE TABLE IF NOT EXISTS widget_choice (owner TEXT PRIMARY KEY, ref TEXT NOT NULL)');
+    sql.exec('CREATE TABLE IF NOT EXISTS widget_sent (author TEXT PRIMARY KEY, ref TEXT NOT NULL)');
     sql.exec('CREATE TABLE IF NOT EXISTS readers (owner TEXT PRIMARY KEY, code TEXT, expires INTEGER, access TEXT)');
   }
   one(query,...params){return this.sql.exec(query,...params).toArray()[0];}
-  chosen(owner){
-    return this.one('SELECT d.n,d.created FROM drawings d JOIN widget_choice w ON w.ref=d.ref WHERE w.owner=? AND d.author=?',owner,other(owner))||null;
+  chosen(author){
+    return this.one('SELECT d.n,d.created FROM drawings d JOIN widget_sent w ON w.ref=d.ref AND w.author=d.author WHERE d.author=?',author)||null;
   }
   async manage(name,body){
     if(name!=='natito'&&name!=='snupi')return fail(403);
@@ -31,23 +31,24 @@ export class Sketchbook {
         if(!Number.isSafeInteger(before)||before<=0)return fail(400);
         const rows=this.sql.exec('SELECT n,author,created,image,CASE WHEN author=? THEN ref END AS ref FROM drawings WHERE n<? ORDER BY n DESC LIMIT 9',name,before).toArray();
         const linked=!!this.one('SELECT owner FROM readers WHERE owner=? AND access IS NOT NULL',name);
-        return ok({rows:rows.slice(0,8),more:rows.length>8,linked,pinned:this.chosen(name)});
+        return ok({rows:rows.slice(0,8),more:rows.length>8,linked,placed:this.chosen(name)});
       }
-      case 'drawPin': {
+      case 'drawPlace': {
         if(body.n===0){
-          this.sql.exec('DELETE FROM widget_choice WHERE owner=?',name);
-          return ok({pinned:null});
+          this.sql.exec('DELETE FROM widget_sent WHERE author=?',name);
+          return ok({placed:null});
         }
-        if(!Number.isSafeInteger(body.n)||body.n<1||!Number.isSafeInteger(body.created))return fail(400);
-        const row=this.one('SELECT ref FROM drawings WHERE n=? AND created=? AND author=?',body.n,body.created,other(name));
+        if(!Number.isSafeInteger(body.n)||body.n<1||!validId(body.ref))return fail(400);
+        const row=this.one('SELECT ref FROM drawings WHERE n=? AND ref=? AND author=?',body.n,body.ref,name);
         if(!row)return fail(404);
-        this.sql.exec('INSERT INTO widget_choice(owner,ref) VALUES(?,?) ON CONFLICT(owner) DO UPDATE SET ref=excluded.ref',name,row.ref);
-        return ok({pinned:this.chosen(name)});
+        this.sql.exec('INSERT INTO widget_sent(author,ref) VALUES(?,?) ON CONFLICT(author) DO UPDATE SET ref=excluded.ref',name,row.ref);
+        return ok({placed:this.chosen(name)});
       }
       case 'drawDelete': {
         // SQLite puede reutilizar n al borrar el último dibujo. La referencia evita borrar uno nuevo por error.
         if(!Number.isSafeInteger(body.n)||body.n<=0||!validId(body.ref))return fail(400);
         const row=this.one('DELETE FROM drawings WHERE author=? AND n=? AND ref=? RETURNING n',name,body.n,body.ref);
+        if(row)this.sql.exec('DELETE FROM widget_sent WHERE author=? AND ref=?',name,body.ref);
         return row?ok({deleted:true}):fail(404);
       }
       case 'drawSend': {
@@ -56,6 +57,8 @@ export class Sketchbook {
         if(old)return ok({n:old.n,added:false});
         if(this.one('SELECT created FROM drawings WHERE author=? ORDER BY n DESC LIMIT 1',name)?.created>now-3000)return fail(429);
         const {n}=this.one('INSERT INTO drawings(author,ref,created,image) VALUES(?,?,?,?) RETURNING n',name,body.id,now,body.image);
+        // Solo un envío nuevo reemplaza la elección del destinatario. Un reintento no la cambia.
+        this.sql.exec('DELETE FROM widget_sent WHERE author=?',name);
         return ok({n,added:true});
       }
       case 'drawPair': {
@@ -80,7 +83,7 @@ export class Sketchbook {
     }
     const user=this.one('SELECT owner FROM readers WHERE access=?',hash);
     if(!user)return fail(401);
-    const pinned=this.chosen(user.owner);
+    const pinned=this.chosen(other(user.owner));
     const latest=pinned?this.one('SELECT n,image FROM drawings WHERE n=? AND author=?',pinned.n,other(user.owner)):
       this.one('SELECT n,image FROM drawings WHERE author=? ORDER BY n DESC LIMIT 1',other(user.owner));
     return ok({latest:latest||null});

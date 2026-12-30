@@ -12,7 +12,7 @@ const reply=(status,data={})=>Response.json(data,{status,headers:cors});
 export default {
   async fetch(request,env){
     const path=new URL(request.url).pathname;
-    if(path==='/health' && request.method==='GET')return reply(200,{service:'rincon-avisos',version:5});
+    if(path==='/health' && request.method==='GET')return reply(200,{service:'rincon-avisos',version:6});
     if(path==='/widget/pair'||path==='/widget/latest'){
       if(request.method!=='POST')return reply(405);
       const key=request.headers.get('authorization')?.match(/^Bearer ([a-f0-9]{32}|[a-f0-9]{48})$/)?.[1];
@@ -39,7 +39,7 @@ export default {
         const result=await box.photo(name,body);
         return reply(result.status,result.data);
       }
-      if(['drawSend','drawList','drawPin','drawDelete','drawPair','drawRevoke'].includes(body?.action)){
+      if(['drawSend','drawList','drawPlace','drawDelete','drawPair','drawRevoke'].includes(body?.action)){
         const result=await box.draw(name,body);
         return reply(result.status,result.data);
       }
