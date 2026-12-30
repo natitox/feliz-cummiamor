@@ -356,10 +356,71 @@
       $('rc-body').append(remove);
     }
   }
+  const source=$('sk-source');
+  let pinned=null,pinning=false;
+  const isPinned=row=>!!pinned&&row.n===pinned.n&&row.created===pinned.created;
+  const stampFor=row=>new Date(row.created).toLocaleString('es-CL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  function updateChoice(){
+    source.hidden=false;
+    const text=node('div','');
+    text.append(node('strong','',pinned?'Dibujo fijo':'Widget automático'),
+      node('small','',pinned?stampFor(pinned):'Se muestra el último que recibiste.'));
+    source.replaceChildren(text);
+    if(pinned){
+      const reset=button('Automático',()=>chooseWidget(null),'rc-simple');
+      reset.disabled=pinning;source.append(reset);
+    }
+    for(const el of wall.querySelectorAll('.sk-pin')){
+      const active=isPinned({n:Number(el.dataset.n),created:Number(el.dataset.created)});
+      el.setAttribute('aria-pressed',String(active));
+      el.setAttribute('aria-label',active?'Volver al último dibujo recibido':'Fijar este dibujo en mi widget');
+      el.lastChild.textContent=active?'Fijado':'Fijar en widget';
+      el.disabled=pinning;
+    }
+  }
+  async function chooseWidget(row){
+    if(pinning||row?.author===me())return;
+    const owner=account;
+    pinning=true;updateChoice();tell('');
+    try{
+      const data=await call('drawPin',row?{n:row.n,created:row.created}:{n:0});
+      if(account!==owner)return;
+      pinned=data.pinned;
+      const message=pinned?'Dibujo fijado.':'Modo automático activado.';
+      Rincon.notify(message+' Se verá cuando iOS actualice el widget.');
+    }catch(error){
+      if(account!==owner)return;
+      if(error.status===404){gallery();Rincon.notify('Ese dibujo ya no está disponible.');}
+      else Rincon.notify('No se pudo cambiar el widget. Vuelve a intentarlo.');
+    }finally{pinning=false;if(account===owner)updateChoice();}
+  }
+  function card(row){
+    const cell=node('article','sk-card');
+    const item=button('',()=>detail(row),'sk-photo');
+    item.append(picture(row),node('span','',title(row)),node('time','',stampFor(row)));
+    cell.append(item);
+    if(row.author===me()){
+      const bin=button('',()=>confirmDelete(row),'sk-bin');
+      bin.setAttribute('aria-label','Eliminar mi dibujo del '+stampFor(row));
+      bin.append($('sk-clear').querySelector('svg').cloneNode(true),node('span','','Eliminar'));
+      cell.append(bin);
+    }else{
+      const pin=button('',()=>chooseWidget(isPinned(row)?null:row),'sk-pin');
+      pin.dataset.n=String(row.n);pin.dataset.created=String(row.created);
+      pin.append(Rincon.icon('heart'),node('span','','Fijar en widget'));cell.append(pin);
+    }
+    return cell;
+  }
   function confirmDelete(row){
     if(row.author!==me())return;
-    const cancel=button('Cancelar',()=>detail(row));
-    const remove=button('Eliminar para los dos',async()=>{
+    const thumb=picture(row);thumb.className='sk-check-image';
+    open('¿Eliminar tu dibujo?',thumb,node('p','sk-caution','Se quitará de la galería de ambos. Las respuestas ya enviadas se conservarán.'),
+      button('Continuar',()=>finalDelete(row),'rc-primary'),button('Cancelar',()=>modal.close()));
+  }
+  function finalDelete(row){
+    if(row.author!==me())return;
+    const cancel=button('Cancelar',()=>modal.close());
+    const remove=button('Sí, eliminar para los dos',async()=>{
       remove.disabled=cancel.disabled=true;
       try{
         await call('drawDelete',{n:row.n,ref:row.ref});
@@ -371,25 +432,22 @@
         }
       }
       if(modal.open&&remove.isConnected)modal.close();
-      if(here()&&!$('sk-album').hidden){gallery();tell('Dibujo eliminado.');}
+      if(here()&&!$('sk-album').hidden){gallery();Rincon.notify('Dibujo eliminado.');}
     },'rc-primary sk-confirm-delete');
-    open('¿Eliminar este dibujo?',node('p','sk-caution','Se borrará de la galería de ambos. Las respuestas ya enviadas se conservan. Esta acción no se puede deshacer.'),
-      node('p','rc-note','Si aparece en el widget, desaparecerá cuando se actualice.'),remove,cancel);
+    open('¿Confirmas que quieres borrarlo?',node('p','sk-caution','El dibujo del '+stampFor(row)+' se borrará definitivamente. Esta acción no se puede deshacer.'),
+      node('p','rc-note','Si aparece en el widget, desaparecerá cuando se actualice.'),cancel,remove);
   }
   async function gallery(append=false){
     const version=++loadId;
     more.hidden=true;
-    if(!append){oldest=0;wall.replaceChildren();}
+    if(!append){oldest=0;source.hidden=true;wall.replaceChildren();}
     try{
-      const {rows,more:hasMore,linked:active}=await call('drawList',append?{before:oldest}:{});
+      const {rows,more:hasMore,linked:active,pinned:choice}=await call('drawList',append?{before:oldest}:{});
       if(version!==loadId||!here())return;
       linked=active;
-      for(const row of rows){
-        const item=button('',()=>detail(row),'sk-photo');
-        const stamp=node('time','',new Date(row.created).toLocaleString('es-CL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}));
-        item.append(picture(row),node('span','',title(row)),stamp);
-        wall.append(item);oldest=row.n;
-      }
+      if(!append&&!pinning)pinned=choice||null;
+      for(const row of rows){wall.append(card(row));oldest=row.n;}
+      updateChoice();
       more.textContent='Ver anteriores';more.hidden=!hasMore;
       if(!wall.children.length)tell('Aquí se guardarán los dibujos de los dos.');
     }catch{
@@ -401,7 +459,7 @@
   $('sk-view').onclick=showAlbum;$('sk-paint').onclick=showEditor;
   more.onclick=()=>{tell('');gallery(!!oldest);};
   function loadScript(){
-    return fetch('Dibujitos.scriptable.js?v=14',{redirect:'error',credentials:'omit'}).then(async response=>{
+    return fetch('Dibujitos.scriptable.js?v=17',{redirect:'error',credentials:'omit'}).then(async response=>{
       const text=await response.text();
       if(!response.ok||!text.startsWith('// Variables used by Scriptable.'))throw Error();
       setupScript=text;
@@ -419,7 +477,7 @@
       try{await navigator.clipboard.writeText(value);status.textContent=message;}
       catch{manual.value=value;manual.hidden=false;manual.focus();manual.select();status.textContent='Mantén presionado el texto seleccionado y toca Copiar.';}
     }
-    const script=button('Copiar script',()=>copy(setupScript,'Script copiado. Pégalo en Scriptable.'),'rc-primary');
+    const script=button('Copiar script actualizado',()=>copy(setupScript,'Copiado. Pégalo en Dibujitos y guarda los cambios.'),'rc-primary');
     if(!setupScript){
       script.disabled=true;
       loadScript().then(()=>script.disabled=false).catch(()=>status.textContent='No se pudo cargar el script. Cierra y reabre esta ventana.');
@@ -445,13 +503,27 @@
           catch{$('rc-feedback').textContent='No se pudo desvincular. Vuelve a intentarlo.';}
         },'rc-primary'),button('Cancelar',()=>modal.close()));
     });
-    panel.append(node('small','',linked?'Tu widget está vinculado. Para cambiar de iPhone, repite estos pasos.':'Cada uno hace estos pasos en su iPhone, con su propia cuenta.'),
-      heading,script,node('p','','2. Pega el script y guárdalo. Vuelve aquí y genera tu código.'),
-      generate,copyCode,manual,status,
-      node('p','','3. En Scriptable, abre Dibujitos, toca ▶ y pega el código. Si pide permiso para conectarse a rincon-avisos.rincon-avisos.workers.dev, permítelo.'),
-      node('p','','4. Mantén pulsada la pantalla de inicio → Editar → Agregar widget → Scriptable. Elige el cuadrado. En Editar widget selecciona «Dibujitos».'),
-      node('small','','El widget solo muestra el último dibujo que te enviaron. Los tuyos están en «Nuestros dibujos». iOS decide cuándo actualizarlo. Para recibir avisos, activa Dibujitos en Más → Notificaciones.'),
+    const guide=node('details');
+    const run=node('a','','Vincular desde Scriptable');
+    run.href='scriptable:///run/Dibujitos?vincular=1';
+    guide.append(node('summary','','Vincular o cambiar de iPhone'),heading,
+      node('p','','2. Pega el script, guárdalo y genera tu código personal.'),
+      generate,copyCode,
+      node('p','','3. Abre Dibujitos en Scriptable, pulsa ▶ y pega el código. Si ya habías vinculado otra cuenta, usa este enlace.'),
+      run,
+      node('p','','4. En la pantalla de inicio añade el widget de Scriptable, edítalo y selecciona el script Dibujitos. El formato cuadrado aprovecha mejor el dibujo.'),
       revoke);
+    const settings=node('details');
+    settings.append(node('summary','','Ajustar la imagen o la apertura'),
+      node('p','','El dibujo se muestra completo con el fondo extendido hasta los bordes. Para ampliarlo, escribe cubrir en Parámetro al editar el widget. Es posible que se recorten los bordes.'),
+      node('p','','El widget intenta abrir la app de tu pantalla de inicio. Si no abre, mantén pulsado el icono de la app, comparte y copia su enlace. Pégalo en Parámetro del widget en lugar de cubrir. Esta función depende de iOS.'));
+    panel.append(node('p','sk-help','En Automático se muestra el último dibujo que recibiste. Para elegir otro, toca «Fijar en widget» en Nuestros dibujos. iOS decide cuándo se actualiza.'),
+      node('p','','Si ya tienes el widget, reemplaza una vez el contenido del script Dibujitos y guarda. Conserva tu vinculación.'),
+      script,manual,status,guide,settings);
+    // El resultado de copiar el script queda visible aun con la guía cerrada.
+    guide.addEventListener('toggle',()=>{
+      if(guide.open)copyCode.after(manual,status);else script.after(manual,status);
+    });
     modal.addEventListener('close',()=>{code='';manual.value='';},{once:true});
     open('Widget del iPhone',panel);
   }
@@ -459,7 +531,7 @@
   document.addEventListener('rincon:tab',event=>{
     if(event.detail!=='dibujos'){loadId++;return;}
     const owner=window.auth?.currentUser?.uid;
-    if(owner!==account){account=owner;linked=false;wall.replaceChildren();blank();}
+    if(owner!==account){account=owner;linked=false;pinned=null;source.hidden=true;wall.replaceChildren();blank();}
     if(!setupScript)loadScript().catch(()=>{});
     showEditor();
   });

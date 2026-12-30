@@ -2,12 +2,18 @@
 // icon-color: deep-pink; icon-glyph: paint-brush;
 // Dibujitos · Nuestro rincón. La primera vez, ejecútalo desde Scriptable.
 const address='https://rincon-avisos.rincon-avisos.workers.dev/widget/';
-const home='https://natitox.github.io/feliz-cummiamor/index.html#aviso-dibujos';
+// Usa la dirección exacta del icono instalado, sin abrir una pestaña de Safari.
+// En Editar widget, Parámetro admite el enlace compartido del icono o «cubrir».
+const entry='https://natitox.github.io/feliz-cummiamor/';
+const param=String(args.widgetParameter||'').trim();
+const installed=param.startsWith(entry)&&/^([a-zA-Z0-9_-]+\.html)?$/.test(param.slice(entry.length))
+  ?param:entry+'index.html';
+const home=installed.replace(/^https:/,'webapp:');
 const reader='rincon.dibujitos.v1';
 const widget=new ListWidget();
 widget.backgroundColor=new Color('#fff4f4');
 widget.url=home;
-widget.refreshAfterDate=new Date(Date.now()+15*60*1000);
+widget.refreshAfterDate=new Date(Date.now()+5*60*1000);
 widget.setPadding(0,0,0,0);
 
 async function call(path,token){
@@ -15,6 +21,7 @@ async function call(path,token){
   r.method='POST';
   r.headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'};
   r.body='{}';
+  r.headers['Cache-Control']='no-cache';
   r.timeoutInterval=10;
   r.onRedirect=()=>null;
   const result=await r.loadJSON();
@@ -52,15 +59,33 @@ function caption(line){
   label.centerAlignText();label.minimumScaleFactor=0.7;
   widget.addSpacer();
 }
+// El dibujo es cuadrado. Extendemos el color de los bordes para que el fondo
+// llegue a las esquinas de los widgets rectangulares sin deformar la imagen.
+function artwork(image,family){
+  if(param.toLowerCase()==='cubrir')return image;
+  const wide=family==='medium'||family==='extraLarge';
+  const w=wide?1344:640,h=family==='large'?680:640;
+  const side=wide?604:560,x=(w-side)/2,y=(h-side)/2;
+  const canvas=new DrawContext();
+  canvas.size=new Size(w,h);canvas.respectScreenScale=false;canvas.opaque=true;
+  const box=(x,y,w,h)=>new Rect(x,y,w,h);
+  canvas.setFillColor(new Color('#fffaf5'));canvas.fillRect(box(0,0,w,h));
+  function strip(source,width,height,dx,dy,sw,sh){
+    const c=new DrawContext();
+    c.respectScreenScale=false;c.size=new Size(width,height);
+    c.drawImageInRect(source,box(dx,dy,sw,sh));return c.getImage();
+  }
+  canvas.drawImageInRect(image,box(x,y,side,side));
+  canvas.drawImageInRect(strip(image,1,side,0,0,side,side),box(0,y,x,side));
+  canvas.drawImageInRect(strip(image,1,side,1-side,0,side,side),box(x+side,y,x,side));
+  const row=canvas.getImage();
+  canvas.drawImageInRect(strip(row,w,1,0,-y,w,h),box(0,0,w,y));
+  canvas.drawImageInRect(strip(row,w,1,0,1-y-side,w,h),box(0,y+side,w,y));
+  return canvas.getImage();
+}
 async function render(){
   const manual=!config.runsInWidget;
-  let link=!Keychain.contains(reader);
-  if(manual&&!link){
-    const a=new Alert();a.title='Dibujitos';a.addAction('Ver el último dibujo');
-    a.addAction('Vincular con otro código');a.addCancelAction('Cancelar');
-    const answer=await a.presentAlert();if(answer===-1)return false;
-    link=answer===1;
-  }
+  const link=!Keychain.contains(reader)||(manual&&args.queryParameters?.vincular==='1');
   if(link){
     if(!manual){caption('Vincula tu cuenta en Scriptable');return true;}
     if(!await connect())return false;
@@ -72,12 +97,8 @@ async function render(){
   }else if(reply.latest){
     const image=Image.fromData(Data.fromBase64String(reply.latest.image));
     if(!image)throw Error('No se pudo cargar');
-    if(!config.runsInWidget||config.widgetFamily==='small')widget.backgroundImage=image;
-    else{
-      const picture=widget.addImage(image);
-      picture.applyFittingContentMode();picture.centerAlignImage();
-      picture.resizable=true;
-    }
+    try{widget.backgroundImage=artwork(image,config.widgetFamily||'small');}
+    catch{widget.backgroundImage=image;}
     widget.backgroundColor=new Color('#fffaf5');
   }else caption('Aquí llegará tu primer dibujito');
   return true;

@@ -39,6 +39,23 @@
 .sk-photo img {display:block;width:100%;border-radius:9px;margin:0 0 6px;aspect-ratio:1}
 .sk-photo time {display:block;color:var(--rc-muted);font:400 .72rem/1.4 var(--font-body)}
 .sk-setup a {color:var(--rc-rose);font-weight:600}
+.sk-card {display:flex;flex-direction:column;min-width:0;background:var(--rc-paper);border:1px solid var(--rc-stroke);border-radius:16px;overflow:hidden;box-shadow:0 3px 12px #60092108}
+.sk-card .sk-photo {padding:6px 6px 8px;flex:1;border:0;box-shadow:none;background:transparent;border-radius:0;width:100%}
+.sk-bin,.sk-pin {display:flex;align-items:center;justify-content:center;gap:6px;color:var(--rc-muted);font:500 .79rem/1.2 var(--font-body);min-height:43px;width:100%;border:0;border-top:1px solid var(--rc-stroke);padding:4px;background:var(--rc-paper);cursor:pointer}
+.sk-pin {color:var(--rc-rose)}
+.sk-bin svg,.sk-pin svg {width:17px;height:17px}
+.sk-pin[aria-pressed=true] {background:var(--rc-soft);font-weight:600}
+.sk-pin[aria-pressed=true] svg {fill:currentColor}
+.sk-card:has(.sk-pin[aria-pressed=true]) {border-color:var(--rc-rose)}
+#sk-source {display:flex;align-items:center;justify-content:space-between;padding:10px 13px;gap:6px;border-radius:16px;background:var(--rc-soft);margin-bottom:13px}
+#sk-source strong {display:block;font:600 .85rem/1.4 var(--font-body);color:var(--rc-wine)}
+#sk-source small {font:400 .76rem/1.35 var(--font-body);color:var(--rc-muted)}
+#sk-source button {width:auto;font-size:.79rem;margin:0;padding:7px 13px}
+#rc-modal .sk-check-image {display:block;margin:4px auto 14px;width:min(100%,200px,28dvh);border-radius:15px;border:1px solid var(--rc-stroke)}
+.sk-setup details {margin:12px 0;padding:10px 12px;border:1px solid var(--rc-stroke);border-radius:14px}
+.sk-setup summary {cursor:pointer;font-weight:500;color:var(--rc-wine)}
+.sk-setup .sk-help {background:var(--rc-soft);color:var(--rc-wine);border-radius:14px;padding:12px;line-height:1.6}
+@media(max-width:355px){.sk-pin,.sk-bin{font-size:.72rem;gap:4px}}
 .sk-setup p {margin:12px 0 6px}
 .sk-setup small {display:block;color:var(--rc-muted);line-height:1.55}
 .sk-setup small[role=status] {color:var(--rc-wine);font-weight:500}
