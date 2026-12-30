@@ -7,7 +7,7 @@
    - fallback a caché si no hay red
    - no interceptar llamadas a Firebase / Google APIs */
 
-const CACHE_NAME = 'cartas-nupi-v18-envios';
+const CACHE_NAME = 'cartas-nupi-v19-widget';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -23,7 +23,7 @@ const CORE_ASSETS = [
   './polish.css?v=11',
   './firebase-config.js?v=7',
   './rincon.css?v=13','./menu-ilustrado.webp','./tiempo.js?v=7','./rincon.js?v=14','./recuerdos.js?v=12',
-  './dibujos.js?v=18','./dibujos.css?v=18','./stickers.js?v=15','./Dibujitos.scriptable.js?v=17',
+  './dibujos.js?v=19','./dibujos.css?v=18','./stickers.js?v=15','./Dibujitos.scriptable.js?v=19',
   './vendor/leaflet/leaflet.js','./vendor/leaflet/leaflet.css',
   './vendor/fonts/caveat-latin-wght-normal.woff2',
   './vendor/fonts/playfair-display-latin-wght-normal.woff2',

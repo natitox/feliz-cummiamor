@@ -460,9 +460,9 @@
   $('sk-view').onclick=showAlbum;$('sk-paint').onclick=showEditor;
   more.onclick=()=>{tell('');gallery(!!oldest);};
   function loadScript(){
-    return fetch('Dibujitos.scriptable.js?v=17',{redirect:'error',credentials:'omit'}).then(async response=>{
+    return fetch('Dibujitos.scriptable.js?v=19',{redirect:'error',credentials:'omit',cache:'no-store'}).then(async response=>{
       const text=await response.text();
-      if(!response.ok||!text.startsWith('// Variables used by Scriptable.'))throw Error();
+      if(!response.ok||!text.startsWith('// Variables used by Scriptable.')||!text.includes('// Dibujitos · v19 ·'))throw Error();
       setupScript=text;
     });
   }
@@ -516,10 +516,11 @@
       revoke);
     const settings=node('details');
     settings.append(node('summary','','Ajustar la imagen o la apertura'),
-      node('p','','El dibujo se muestra completo con el fondo extendido hasta los bordes. Para ampliarlo, escribe cubrir en Parámetro al editar el widget. Es posible que se recorten los bordes.'),
-      node('p','','El widget intenta abrir la app de tu pantalla de inicio. Si no abre, mantén pulsado el icono de la app, comparte y copia su enlace. Pégalo en Parámetro del widget en lugar de cubrir. Esta función depende de iOS.'));
-    panel.append(node('p','sk-help','Tu widget muestra lo que te envían. Para cambiar el de tu pareja, ve a «Nuestros dibujos» y toca «Poner en su widget» en uno de los tuyos. Tu próximo envío lo reemplazará. iOS decide cuándo se actualiza.'),
-      node('p','','Si ya tienes el widget, reemplaza una vez el contenido del script Dibujitos y guarda. Conserva tu vinculación.'),
+      node('p','','El dibujo se muestra completo y centrado. En un widget rectangular quedan márgenes a los lados. Si prefieres recortarlo, escribe cubrir en Editar widget → Parámetro.'),
+      node('p','','Si al tocarlo se abre Scriptable, mantén pulsado el icono de Cartas Nupi en Inicio y elige Compartir → Copiar. Pega ese enlace en Editar widget → Parámetro y vuelve a probar.'),
+      node('p','','Si eso falla, en Atajos crea un atajo llamado Cartas Nupi con la acción Abrir URLs. Pega el enlace del icono y cambia solo https:// por webapp://. Pruébalo en Atajos y, si abre la app correcta, escribe atajo en Parámetro. La apertura depende de iOS.'));
+    panel.append(node('p','sk-help','Tu widget muestra lo que te envían. Para cambiar el de tu pareja, ve a «Nuestros dibujos» y toca «Poner en su widget». Tu próximo envío lo reemplazará.'),
+      node('p','','Versión 19 · Si ya lo vinculaste, reemplaza el contenido de Dibujitos en Scriptable, guarda y pulsa ▶ para ver la vista previa. No necesitas otro código. El widget se actualizará cuando iOS lo permita.'),
       script,manual,status,guide,settings);
     // El resultado de copiar el script queda visible aun con la guía cerrada.
     guide.addEventListener('toggle',()=>{
