@@ -27,6 +27,17 @@ test('Widget de lectura individual, canje único, vencimiento y baja',async()=>{
       db.prepare('INSERT INTO drawings(author,ref,created,image) VALUES(?,?,?,?)').run(name,crypto.randomUUID(),Date.now(),name);
     }
     const other=await link('natito');
+    const resume=async name=>(await manage(name,'drawResume')).data.open;
+    assert.equal(await resume('snupi'),false);
+    assert.equal((await book.widget('open',invite)).status,401);
+    assert.equal((await book.widget('open',token)).data.open,true);
+    assert.equal(await resume('natito'),false);
+    await latest(token);
+    assert.equal(await resume('snupi'),true);
+    assert.equal(await resume('snupi'),false);
+    await book.widget('open',token);
+    db.exec('UPDATE widget_open SET expires=0');
+    assert.equal(await resume('snupi'),false);
     assert.equal((await latest(token)).data.latest.image,'natito');
     assert.equal((await latest(other)).data.latest.image,'snupi');
     const [mine,theirs]=(await manage('snupi','drawList')).data.rows;
@@ -66,10 +77,16 @@ test('Widget de lectura individual, canje único, vencimiento y baja',async()=>{
     assert.equal((await latest(other)).data.latest.image,send.image);
     assert.equal((await manage('snupi','drawList')).data.placed,null);
     assert.equal((await book.manage('snupi',remove)).status,404);
+    await book.widget('open',token);
     const next=await link('snupi');
+    assert.equal(await resume('snupi'),false);
+    assert.equal((await book.widget('open',token)).status,401);
     assert.equal((await latest(next)).data.latest.image,'natito');
     assert.equal((await latest(token)).status,401);
+    await book.widget('open',next);
     await manage('snupi','drawRevoke');
+    assert.equal(await resume('snupi'),false);
+    assert.equal((await book.widget('open',next)).status,401);
     assert.equal((await latest(next)).status,401);
     assert.equal((await latest(other)).status,200);
     assert.equal((await manage('nadie','drawList')).status,403);

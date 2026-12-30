@@ -17,6 +17,7 @@ export class Sketchbook {
     sql.exec('CREATE INDEX IF NOT EXISTS idx_draw_author ON drawings(author,n DESC)');
     sql.exec('CREATE TABLE IF NOT EXISTS widget_sent (author TEXT PRIMARY KEY, ref TEXT NOT NULL)');
     sql.exec('CREATE TABLE IF NOT EXISTS readers (owner TEXT PRIMARY KEY, code TEXT, expires INTEGER, access TEXT)');
+    sql.exec('CREATE TABLE IF NOT EXISTS widget_open (owner TEXT PRIMARY KEY, expires INTEGER NOT NULL)');
   }
   one(query,...params){return this.sql.exec(query,...params).toArray()[0];}
   chosen(author){
@@ -26,6 +27,10 @@ export class Sketchbook {
     if(name!=='natito'&&name!=='snupi')return fail(403);
     const now=Date.now();
     switch(body.action){
+      case 'drawResume': {
+        const row=this.one('DELETE FROM widget_open WHERE owner=? RETURNING expires',name);
+        return ok({open:!!row&&row.expires>now});
+      }
       case 'drawList': {
         const before=body.before??Number.MAX_SAFE_INTEGER;
         if(!Number.isSafeInteger(before)||before<=0)return fail(400);
@@ -67,22 +72,28 @@ export class Sketchbook {
         return ok({code});
       }
       case 'drawRevoke':
+        this.sql.exec('DELETE FROM widget_open WHERE owner=?',name);
         this.sql.exec('DELETE FROM readers WHERE owner=?',name);
         return ok({});
       default:return fail(400);
     }
   }
   async widget(action,key){
-    if(typeof key!=='string'||!(/^[a-f0-9]{32}$/.test(key)&&action==='pair'||/^[a-f0-9]{48}$/.test(key)&&action==='latest'))return fail(401);
+    if(typeof key!=='string'||!(/^[a-f0-9]{32}$/.test(key)&&action==='pair'||/^[a-f0-9]{48}$/.test(key)&&(action==='latest'||action==='open')))return fail(401);
     const hash=await digest(key);
     if(action==='pair'){
       const token=secret(),access=await digest(token);
       // El canje, el consumo del código y la baja del lector anterior son una operación.
       const row=this.one('UPDATE readers SET code=NULL,expires=NULL,access=? WHERE code=? AND expires>? RETURNING owner',access,hash,Date.now());
+      if(row)this.sql.exec('DELETE FROM widget_open WHERE owner=?',row.owner);
       return row?ok({token}):fail(401);
     }
     const user=this.one('SELECT owner FROM readers WHERE access=?',hash);
     if(!user)return fail(401);
+    if(action==='open'){
+      this.sql.exec('INSERT OR REPLACE INTO widget_open(owner,expires) VALUES(?,?)',user.owner,Date.now()+25000);
+      return ok({open:true});
+    }
     const pinned=this.chosen(other(user.owner));
     const latest=pinned?this.one('SELECT n,image FROM drawings WHERE n=? AND author=?',pinned.n,other(user.owner)):
       this.one('SELECT n,image FROM drawings WHERE author=? ORDER BY n DESC LIMIT 1',other(user.owner));
