@@ -1,17 +1,35 @@
 // Variables used by Scriptable.
 // icon-color: deep-pink; icon-glyph: paint-brush;
-// Dibujitos · v20 · Nuestro rincón. Conserva la vinculación anterior.
+// Dibujitos · v21 · Solo imagen. Conserva la vinculación anterior.
 const address='https://rincon-avisos.rincon-avisos.workers.dev/widget/';
-const entry='https://natitox.github.io/feliz-cummiamor/';
-const param=String(args.widgetParameter||'').trim();
-const option=param.toLowerCase();
-const home='shortcuts://run-shortcut?name=Nuestros%20dibujos&input=text&text=dibujos';
+const option=String(args.widgetParameter||'').trim().toLowerCase();
+const inWidget=config.runsInWidget||!!args.widgetAction;
 const reader='rincon.dibujitos.v1';
 const widget=new ListWidget();
 widget.backgroundColor=new Color('#fff4f4');
-widget.url=home;
 widget.refreshAfterDate=new Date(Date.now()+5*60*1000);
 widget.setPadding(0,0,0,0);
+widget.spacing=0;
+
+// Los espaciadores flexibles incluyen en la superficie los márgenes del dibujo.
+// La acción se procesa dentro del widget, sin enlaces ni cambios en la galería.
+const surface=widget.addStack();
+surface.layoutVertically();
+surface.setPadding(0,0,0,0);
+surface.spacing=0;
+surface.backgroundColor=widget.backgroundColor;
+if(typeof surface.setAction==='function'){
+  surface.setAction('Dibujitos',{id:'solo-imagen'});
+}
+surface.addSpacer();
+function centeredRow(){
+  const row=surface.addStack();
+  row.layoutHorizontally();
+  row.spacing=0;
+  row.setPadding(0,0,0,0);
+  row.addSpacer();
+  return row;
+}
 
 async function call(path,token){
   const r=new Request(address+path);
@@ -47,31 +65,29 @@ async function connect(){
   return true;
 }
 function caption(line){
-  widget.setPadding(12,12,12,12);
-  widget.addSpacer();
-  const heart=widget.addText('♡');
-  heart.font=Font.systemFont(32);heart.textColor=new Color('#be305c');heart.centerAlignText();
-  const label=widget.addText(line);
+  const top=centeredRow(),heart=top.addText('♡');
+  heart.font=Font.systemFont(32);heart.textColor=new Color('#be305c');top.addSpacer();
+  const bottom=centeredRow(),label=bottom.addText(line);
+  bottom.setPadding(0,12,0,12);
   label.font=Font.mediumSystemFont(14);label.textColor=new Color('#731e40');
   label.centerAlignText();label.minimumScaleFactor=0.7;
-  widget.addSpacer();
+  bottom.addSpacer();
 }
 function artwork(image){
   // Conservar el PNG original. Scriptable ajusta el tamaño sin volver a dibujarlo.
-  widget.backgroundColor=new Color('#ffffff');
+  surface.backgroundColor=new Color('#ffffff');
+  const row=centeredRow();
   if(option==='cubrir'){
-    widget.backgroundImage=image;
-    return;
+    surface.backgroundImage=image;
+  }else{
+    const picture=row.addImage(image);
+    picture.resizable=true;
+    picture.applyFittingContentMode();
   }
-  const picture=widget.addImage(image);
-  picture.resizable=true;
-  picture.applyFittingContentMode();
-  picture.centerAlignImage();
-  // En el formato pequeño se utiliza directamente widget.url.
-  if(config.widgetFamily!=='small')picture.url=home;
+  row.addSpacer();
 }
 async function render(){
-  const manual=!config.runsInWidget;
+  const manual=!inWidget;
   const link=!Keychain.contains(reader)||(manual&&args.queryParameters?.vincular==='1');
   if(link){
     if(!manual){caption('Vincula tu cuenta en Scriptable');return true;}
@@ -88,25 +104,18 @@ async function render(){
   }else caption('Aquí llegará tu primer dibujito');
   return true;
 }
-// El atajo ejecuta este script con el parámetro «dibujos» o el enlace del icono.
-// El resultado para Abrir URLs nunca contiene claves ni datos del dibujo.
-const input=String(args.shortcutParameter||'').trim();
-if(!config.runsInWidget&&(input||config.runsWithSiri)){
-  const valid=input.startsWith(entry)&&/^(index\.html)?$/.test(input.slice(entry.length));
-  if(input&&input.toLowerCase()!=='dibujos'&&!valid)throw Error('Usa dibujos o el enlace de Cartas Nupi como parámetro del atajo.');
-  if(!Keychain.contains(reader)||!(await call('open',Keychain.get(reader)))?.open)
-    throw Error('Comprueba la vinculación de Dibujitos en Scriptable.');
-  Script.setShortcutOutput((valid?input:entry).replace(/^https:/,'webapp:'));
-}else{
+// La vista previa y la vinculación solo se muestran desde el editor.
+if(inWidget||(!config.runsWithSiri&&config.runsInApp&&!args.shortcutParameter)){
   let ready=false;
   try{ready=await render();}
   catch(e){
-    if(config.runsInWidget){caption('Sin conexión. Intentaré de nuevo.');ready=true;}
+    if(inWidget){caption('Sin conexión. Intentaré de nuevo.');ready=true;}
     else await message('No pude conectar','Revisa tu conexión y vuelve a ejecutar el script.');
   }
   if(ready){
+    surface.addSpacer();
     Script.setWidget(widget);
-    if(!config.runsInWidget)await widget.presentMedium();
+    if(!inWidget)await widget.presentMedium();
   }
 }
 Script.complete();

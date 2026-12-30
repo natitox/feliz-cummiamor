@@ -460,9 +460,9 @@
   $('sk-view').onclick=showAlbum;$('sk-paint').onclick=showEditor;
   more.onclick=()=>{tell('');gallery(!!oldest);};
   function loadScript(){
-    return fetch('Dibujitos.scriptable.js?v=20',{redirect:'error',credentials:'omit',cache:'no-store'}).then(async response=>{
+    return fetch('Dibujitos.scriptable.js?v=21',{redirect:'error',credentials:'omit',cache:'no-store'}).then(async response=>{
       const text=await response.text();
-      if(!response.ok||!text.startsWith('// Variables used by Scriptable.')||!text.includes('// Dibujitos · v20 ·'))throw Error();
+      if(!response.ok||!text.startsWith('// Variables used by Scriptable.')||!text.includes('// Dibujitos · v21 ·'))throw Error();
       setupScript=text;
     });
   }
@@ -514,20 +514,14 @@
       run,
       node('p','','4. En la pantalla de inicio añade el widget de Scriptable, edítalo y selecciona el script Dibujitos. El formato cuadrado aprovecha mejor el dibujo.'),
       revoke);
-    const settings=node('details');
-    settings.append(node('summary','','Abrir «Nuestros dibujos» al tocar el widget'),
-      node('p','','1. Abre Cartas Nupi desde su icono de Inicio y comprueba que llegas al menú con tu cuenta.'),
-      node('p','','2. En Atajos (Shortcuts), crea un atajo llamado exactamente Nuestros dibujos.'),
-      node('p','','3. Añade Ejecutar script (Run Script) de Scriptable. Elige Dibujitos y escribe dibujos en Parámetro. Si aparece Abrir al ejecutar, desactívalo.'),
-      node('p','','4. Añade Abrir URLs (Open URLs) y usa el resultado de la acción anterior. Ejecuta el atajo para probarlo.'),
-      node('p','','Si abre otra app o no abre nada, mantén pulsado el icono de Cartas Nupi y elige Compartir → Copiar. En el atajo cambia dibujos por ese enlace completo. No agregues nada al final.'),
-      node('p','','El toque requiere conexión. La apertura del icono depende de iOS y puede mostrarse brevemente Scriptable o Atajos.'));
     const fit=node('details');
     fit.append(node('summary','','Ajustar la imagen'),
       node('p','','El dibujo se muestra completo y centrado. En un widget rectangular quedan márgenes a los lados. Si prefieres recortarlo, escribe cubrir en Editar widget → Parámetro.'));
     panel.append(node('p','sk-help','Tu widget muestra lo que te envían. Para cambiar el de tu pareja, ve a «Nuestros dibujos» y toca «Poner en su widget». Tu próximo envío lo reemplazará.'),
-      node('p','','Versión 20 · Reemplaza el contenido de Dibujitos en Scriptable y guarda. Si ya lo vinculaste, conserva tu código. Para abrir la galería, configura el atajo una sola vez.'),
-      script,manual,status,settings,guide,fit);
+      node('p','','Versión 21 · Solo imagen. Actualiza Scriptable, reemplaza el contenido de Dibujitos y guarda. Si ya lo vinculaste, no necesitas otro código.'),
+      script,manual,status,
+      node('p','','El dibujo se actualiza solo. En iOS 17 o posterior con Scriptable compatible, el toque se procesa dentro del widget. En versiones anteriores puede abrirse Scriptable. Para entrar a la galería, toca el aviso de un dibujo nuevo.'),
+      guide,fit);
     // El resultado de copiar el script queda visible aun con la guía cerrada.
     guide.addEventListener('toggle',()=>{
       if(guide.open)copyCode.after(manual,status);else script.after(manual,status);
