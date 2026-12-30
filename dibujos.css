@@ -42,7 +42,14 @@
 .sk-card {display:flex;flex-direction:column;min-width:0;background:var(--rc-paper);border:1px solid var(--rc-stroke);border-radius:16px;overflow:hidden;box-shadow:0 3px 12px #60092108}
 .sk-card .sk-photo {padding:6px 6px 8px;flex:1;border:0;box-shadow:none;background:transparent;border-radius:0;width:100%}
 .sk-bin,.sk-pin {display:flex;align-items:center;justify-content:center;gap:6px;color:var(--rc-muted);font:500 .79rem/1.2 var(--font-body);min-height:43px;width:100%;border:0;border-top:1px solid var(--rc-stroke);padding:4px;background:var(--rc-paper);cursor:pointer}
-.sk-pin {color:var(--rc-rose)}
+.sk-commands {display:flex;align-items:stretch}
+.sk-commands .sk-pin {color:var(--rc-rose);flex:1;min-width:0;min-height:46px;gap:5px;padding:5px 7px;font-size:.75rem;line-height:1.28}
+.sk-pin svg {flex:none}
+.sk-commands .sk-bin {width:42px;flex:none;border-left:1px solid var(--rc-stroke)}
+.sk-commands .sk-bin:hover {background:var(--rc-soft);color:var(--rc-rose)}
+.sk-commands .sk-pin:disabled {opacity:.65}
+#sk-source .rc-simple {flex:none;font-size:.77rem;padding-inline:10px}
+@media(max-width:365px){.sk-commands .sk-pin svg {display:none}.sk-commands .sk-pin {padding-inline:4px}}
 .sk-bin svg,.sk-pin svg {width:17px;height:17px}
 .sk-pin[aria-pressed=true] {background:var(--rc-soft);font-weight:600}
 .sk-pin[aria-pressed=true] svg {fill:currentColor}

@@ -363,30 +363,30 @@
   function updateChoice(){
     source.hidden=false;
     const text=node('div','');
-    text.append(node('strong','',pinned?'Dibujo fijo':'Widget automático'),
-      node('small','',pinned?stampFor(pinned):'Se muestra el último que recibiste.'));
+    text.append(node('strong','',pinned?'Elegiste este dibujo para su widget':'Su widget se actualiza solo'),
+      node('small','',pinned?stampFor(pinned)+' · Hasta tu próximo envío.':'Puedes elegir uno de los tuyos hasta que le envíes otro.'));
     source.replaceChildren(text);
     if(pinned){
-      const reset=button('Automático',()=>chooseWidget(null),'rc-simple');
+      const reset=button('Usar el último',()=>chooseWidget(null),'rc-simple');
       reset.disabled=pinning;source.append(reset);
     }
     for(const el of wall.querySelectorAll('.sk-pin')){
       const active=isPinned({n:Number(el.dataset.n),created:Number(el.dataset.created)});
       el.setAttribute('aria-pressed',String(active));
-      el.setAttribute('aria-label',active?'Volver al último dibujo recibido':'Fijar este dibujo en mi widget');
-      el.lastChild.textContent=active?'Fijado':'Fijar en widget';
+      el.setAttribute('aria-label',active?'Volver al último dibujo que le envié':'Poner este dibujo en su widget');
+      el.lastChild.textContent=active?'En su widget':'Poner en su widget';
       el.disabled=pinning;
     }
   }
   async function chooseWidget(row){
-    if(pinning||row?.author===me())return;
+    if(pinning||(row&&row.author!==me()))return;
     const owner=account;
     pinning=true;updateChoice();tell('');
     try{
-      const data=await call('drawPin',row?{n:row.n,created:row.created}:{n:0});
+      const data=await call('drawPlace',row?{n:row.n,ref:row.ref}:{n:0});
       if(account!==owner)return;
-      pinned=data.pinned;
-      const message=pinned?'Dibujo fijado.':'Modo automático activado.';
+      pinned=data.placed;
+      const message=pinned?'Elegido para su widget hasta que le envíes otro.':'Volverá al último que le enviaste.';
       Rincon.notify(message+' Se verá cuando iOS actualice el widget.');
     }catch(error){
       if(account!==owner)return;
@@ -400,14 +400,15 @@
     item.append(picture(row),node('span','',title(row)),node('time','',stampFor(row)));
     cell.append(item);
     if(row.author===me()){
-      const bin=button('',()=>confirmDelete(row),'sk-bin');
-      bin.setAttribute('aria-label','Eliminar mi dibujo del '+stampFor(row));
-      bin.append($('sk-clear').querySelector('svg').cloneNode(true),node('span','','Eliminar'));
-      cell.append(bin);
-    }else{
+      const controls=node('div','sk-commands');
       const pin=button('',()=>chooseWidget(isPinned(row)?null:row),'sk-pin');
       pin.dataset.n=String(row.n);pin.dataset.created=String(row.created);
-      pin.append(Rincon.icon('heart'),node('span','','Fijar en widget'));cell.append(pin);
+      pin.append(Rincon.icon('heart'),node('span','','Poner en su widget'));
+      const bin=button('',()=>confirmDelete(row),'sk-bin');
+      bin.title='Eliminar dibujo';
+      bin.setAttribute('aria-label','Eliminar mi dibujo del '+stampFor(row));
+      bin.append($('sk-clear').querySelector('svg').cloneNode(true));
+      controls.append(pin,bin);cell.append(controls);
     }
     return cell;
   }
@@ -442,7 +443,7 @@
     more.hidden=true;
     if(!append){oldest=0;source.hidden=true;wall.replaceChildren();}
     try{
-      const {rows,more:hasMore,linked:active,pinned:choice}=await call('drawList',append?{before:oldest}:{});
+      const {rows,more:hasMore,linked:active,placed:choice}=await call('drawList',append?{before:oldest}:{});
       if(version!==loadId||!here())return;
       linked=active;
       if(!append&&!pinning)pinned=choice||null;
@@ -517,7 +518,7 @@
     settings.append(node('summary','','Ajustar la imagen o la apertura'),
       node('p','','El dibujo se muestra completo con el fondo extendido hasta los bordes. Para ampliarlo, escribe cubrir en Parámetro al editar el widget. Es posible que se recorten los bordes.'),
       node('p','','El widget intenta abrir la app de tu pantalla de inicio. Si no abre, mantén pulsado el icono de la app, comparte y copia su enlace. Pégalo en Parámetro del widget en lugar de cubrir. Esta función depende de iOS.'));
-    panel.append(node('p','sk-help','En Automático se muestra el último dibujo que recibiste. Para elegir otro, toca «Fijar en widget» en Nuestros dibujos. iOS decide cuándo se actualiza.'),
+    panel.append(node('p','sk-help','Tu widget muestra lo que te envían. Para cambiar el de tu pareja, ve a «Nuestros dibujos» y toca «Poner en su widget» en uno de los tuyos. Tu próximo envío lo reemplazará. iOS decide cuándo se actualiza.'),
       node('p','','Si ya tienes el widget, reemplaza una vez el contenido del script Dibujitos y guarda. Conserva tu vinculación.'),
       script,manual,status,guide,settings);
     // El resultado de copiar el script queda visible aun con la guía cerrada.
