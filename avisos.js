@@ -92,6 +92,7 @@ window.Avisos=(()=>{
     return 'Avisos desactivados en este dispositivo.';
   }
   async function logout(){
+    installed=false;pending='';resumeId++;
     if(!supported)return;
     await timeout(disable(),4200).catch(()=>{});
     try{localStorage.removeItem(storage);}catch{}
@@ -168,9 +169,29 @@ window.Avisos=(()=>{
     if(dest==='dibujos')document.dispatchEvent(new Event('rincon:dibujo-recibido'));
   }
   function received(kind){
+    resumeId++;
     pending=Object.hasOwn(labels,kind)?labels[kind][2]:kind==='prueba'?'prueba':'inicio';
     navigate();
   }
+  // iOS puede reactivar el icono sin navegar a una URL nueva. Solo la app
+  // instalada y autenticada consume el toque, una vez y durante 25 segundos.
+  let resumeId=0;
+  async function resumeWidget(){
+    if(!installed||document.hidden||pending||!owner||!document.body.classList.contains('rc-home'))return;
+    if(!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches)return;
+    const uid=owner,id=++resumeId;
+    try{
+      const result=await request('drawResume',{},5000);
+      if(result.open&&id===resumeId&&installed&&!document.hidden&&uid===owner&&
+         uid===window.auth?.currentUser?.uid&&document.body.classList.contains('rc-home'))received('dibujos');
+    }catch{ /* Sin conexión se conserva la vista actual. */ }
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)resumeId++;
+    else resumeWidget();
+  });
+  // Una interacción nueva tiene prioridad sobre una respuesta tardía.
+  for(const event of ['pointerdown','keydown'])document.addEventListener(event,()=>resumeId++,true);
   document.addEventListener('rincon:tab',()=>{if(pending)queueMicrotask(navigate);});
   navigator.serviceWorker?.addEventListener('message',e=>{
     if(e.data?.type==='RINCON_OPEN')received(e.data.kind);
@@ -183,7 +204,8 @@ window.Avisos=(()=>{
     if(hash.startsWith('#aviso-')||hash==='#chat'){
       history.replaceState(null,'',location.pathname+location.search);
       received(hash==='#chat'?'chat':hash.slice(7));
-    }else navigate();
+    }else if(pending)navigate();
+    else resumeWidget();
     if(!supported||install)return;
     const previous=read();
     if(previous.owner!==owner){

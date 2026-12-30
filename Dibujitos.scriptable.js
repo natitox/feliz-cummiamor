@@ -1,15 +1,11 @@
 // Variables used by Scriptable.
 // icon-color: deep-pink; icon-glyph: paint-brush;
-// Dibujitos · v19 · Nuestro rincón. Conserva la vinculación anterior.
+// Dibujitos · v20 · Nuestro rincón. Conserva la vinculación anterior.
 const address='https://rincon-avisos.rincon-avisos.workers.dev/widget/';
 const entry='https://natitox.github.io/feliz-cummiamor/';
-// También se puede pegar el enlace compartido desde el icono de la app.
 const param=String(args.widgetParameter||'').trim();
 const option=param.toLowerCase();
-const installed=param.startsWith(entry)&&/^([a-zA-Z0-9_-]+\.html)?([?#][^\s]*)?$/.test(param.slice(entry.length))
-  ?param:entry;
-const home=option==='atajo'?'shortcuts://run-shortcut?name=Cartas%20Nupi'
-  :installed.replace(/^https:/,'webapp:');
+const home='shortcuts://run-shortcut?name=Nuestros%20dibujos&input=text&text=dibujos';
 const reader='rincon.dibujitos.v1';
 const widget=new ListWidget();
 widget.backgroundColor=new Color('#fff4f4');
@@ -92,14 +88,25 @@ async function render(){
   }else caption('Aquí llegará tu primer dibujito');
   return true;
 }
-let ready=false;
-try{ready=await render();}
-catch(e){
-  if(config.runsInWidget){caption('Sin conexión. Intentaré de nuevo.');ready=true;}
-  else await message('No pude conectar','Revisa tu conexión y vuelve a ejecutar el script.');
-}
-if(ready){
-  Script.setWidget(widget);
-  if(!config.runsInWidget)await widget.presentMedium();
+// El atajo ejecuta este script con el parámetro «dibujos» o el enlace del icono.
+// El resultado para Abrir URLs nunca contiene claves ni datos del dibujo.
+const input=String(args.shortcutParameter||'').trim();
+if(!config.runsInWidget&&(input||config.runsWithSiri)){
+  const valid=input.startsWith(entry)&&/^(index\.html)?$/.test(input.slice(entry.length));
+  if(input&&input.toLowerCase()!=='dibujos'&&!valid)throw Error('Usa dibujos o el enlace de Cartas Nupi como parámetro del atajo.');
+  if(!Keychain.contains(reader)||!(await call('open',Keychain.get(reader)))?.open)
+    throw Error('Comprueba la vinculación de Dibujitos en Scriptable.');
+  Script.setShortcutOutput((valid?input:entry).replace(/^https:/,'webapp:'));
+}else{
+  let ready=false;
+  try{ready=await render();}
+  catch(e){
+    if(config.runsInWidget){caption('Sin conexión. Intentaré de nuevo.');ready=true;}
+    else await message('No pude conectar','Revisa tu conexión y vuelve a ejecutar el script.');
+  }
+  if(ready){
+    Script.setWidget(widget);
+    if(!config.runsInWidget)await widget.presentMedium();
+  }
 }
 Script.complete();
